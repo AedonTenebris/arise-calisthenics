@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>ARISE</title>
+<style>
+  :root {
+    --bg: #050811;
+    --card: #0c1324;
+    --card-border: #1b2c4d;
+    --cyan: #00d4ff;
+    --cyan-dim: rgba(0, 212, 255, 0.14);
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a855f7;
+    --text: #e2e8f0;
+    --muted: #8aa0c2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    padding-bottom: 78px;
+    overflow-x: hidden;
+  }
+  .mono { font-family: "Courier New", monospace; letter-spacing: 0.06em; }
+  .hidden { display: none !important; }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(5, 8, 17, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--card-border);
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { font-weight: 800; font-size: 1.05rem; color: var(--cyan); }
+  .hud { display: flex; gap: 10px; align-items: center; font-size: 0.85rem; }
+  .pill {
+    background: var(--card); border: 1px solid var(--card-border);
+    padding: 4px 10px; border-radius: 999px; display: flex; align-items: center; gap: 5px;
+    font-weight: 600;
+  }
+  .rank-badge {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    color: #fff; font-weight: 900; padding: 4px 10px; border-radius: 8px; font-size: 0.85rem;
+    box-shadow: 0 0 12px rgba(0, 212, 255, 0.35);
+  }
+
+  /* Layout */
+  main { padding: 14px; max-width: 520px; margin: 0 auto; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  }
+  .card.glow { border-color: var(--cyan); box-shadow: 0 0 18px rgba(0, 212, 255, 0.16); }
+  .sys-title {
+    font-size: 0.72rem; color: var(--cyan); text-transform: uppercase;
+    margin-bottom: 6px; font-weight: 700;
+  }
+  h2 { font-size: 1.2rem; margin-bottom: 6px; }
+  h3 { font-size: 1rem; margin-bottom: 6px; }
+  p { color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
+
+  /* Cat Mascot */
+  .mascot-box {
+    display: flex; align-items: center; gap: 14px;
+    background: linear-gradient(135deg, #0c162d, #0a1020);
+  }
+  .cat-svg { width: 78px; height: 78px; flex-shrink: 0; }
+  .speech {
+    font-size: 0.88rem; color: var(--text); line-height: 1.38;
+    background: rgba(0, 212, 255, 0.08);
+    border-left: 3px solid var(--cyan);
+    padding: 8px 10px; border-radius: 0 8px 8px 0;
+  }
+
+  /* Buttons & Inputs */
+  .btn {
+    width: 100%; border: none; border-radius: 10px; padding: 12px 14px;
+    font-size: 0.95rem; font-weight: 700; cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: linear-gradient(90deg, #0284c7, #00d4ff); color: #04101f; }
+  .btn-secondary { background: #16223b; color: var(--text); border: 1px solid var(--card-border); }
+  .btn-green { background: var(--green); color: #04150a; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-sm { padding: 8px 12px; font-size: 0.82rem; width: auto; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  input[type="text"], input[type="time"], input[type="number"], select {
+    width: 100%; background: #070d1a; color: var(--text);
+    border: 1px solid var(--card-border); border-radius: 10px;
+    padding: 10px 12px; font-size: 0.95rem; margin-top: 6px;
+  }
+  label { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 12px; font-weight: 600; }
+
+  /* Progress Bars */
+  .bar-bg { background: #060b16; height: 10px; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #00d4ff); width: 0%; transition: width 0.3s ease; }
+  .bar-fill.green { background: linear-gradient(90deg, #16a34a, #4ade80); }
+
+  /* Exercises */
+  .ex-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px; border-radius: 10px; background: #080e1c;
+    border: 1px solid var(--card-border); margin-top: 8px;
+  }
+  .ex-item.done { border-color: var(--green); background: rgba(34, 197, 94, 0.08); }
+  .ex-info strong { font-size: 0.94rem; display: block; }
+  .ex-info span { font-size: 0.78rem; color: var(--muted); }
+  .check {
+    width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--card-border);
+    display: flex; align-items: center; justify-content: center;
+    background: transparent; color: #fff; font-weight: 900; flex-shrink: 0;
+  }
+  .ex-item.done .check { background: var(--green); border-color: var(--green); color: #04150a; }
+
+  /* Chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip {
+    padding: 7px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+    background: #080e1c; border: 1px solid var(--card-border); color: var(--muted); cursor: pointer;
+  }
+  .chip.active { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
+
+  /* Calendar Grid */
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
+  .cal-day {
+    aspect-ratio: 1; border-radius: 8px; background: #080e1c;
+    border: 1px solid var(--card-border);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 0.72rem; color: var(--muted);
+  }
+  .cal-day.full { background: rgba(34, 197, 94, 0.2); border-color: var(--green); color: #fff; }
+  .cal-day.min { background: rgba(245, 158, 11, 0.2); border-color: var(--amber); color: #fff; }
+  .cal-day.freeze { background: rgba(0, 212, 255, 0.2); border-color: var(--cyan); color: #fff; }
+  .cal-day.today { outline: 2px solid var(--cyan); }
+
+  /* Charts */
+  .chart { display: flex; align-items: flex-end; justify-content: space-between; height: 110px; gap: 8px; margin-top: 12px; }
+  .chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+  .chart-bar { width: 100%; background: var(--cyan); border-radius: 6px 6px 0 0; min-height: 4px; }
+  .chart-lbl { font-size: 0.68rem; color: var(--muted); margin-top: 4px; }
+
+  /* Bottom Nav */
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 25;
+    background: rgba(8, 13, 26, 0.96);
+    border-top: 1px solid var(--card-border);
+    display: flex; justify-content: space-around; padding: 8px 4px 10px;
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--muted);
+    font-size: 0.7rem; font-weight: 600; display: flex; flex-direction: column;
+    align-items: center; gap: 3px; cursor: pointer; padding: 2px 8px;
+  }
+  .nav-btn .ico { font-size: 1.2rem; }
+  .nav-btn.active { color: var(--cyan); }
+
+  /* Toast */
+  #toast {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: #0f172a; border: 1px solid var(--cyan); color: #fff;
+    padding: 9px 14px; border-radius: 10px; font-size: 0.85rem; font-weight: 600;
+    z-index: 50; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    box-shadow: 0 6px 24px rgba(0, 212, 255, 0.25); max-width: 90%; text-align: center;
+  }
+  #toast.show { opacity: 1; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .space-between { justify-content: space-between; }
+  .mt8 { margin-top: 8px; }
+  .mt12 { margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- Top Header -->
+<header id="appHeader" class="hidden">
+  <div class="brand mono">⚔️ ARISE</div>
+  <div class="hud">
+    <div class="pill" title="Streak">🔥 <span id="hudStreak">0</span></div>
+    <div class="pill" title="Mana Crystals">💎 <span id="hudCrystals">0</span></div>
+    <div class="rank-badge" id="hudRank" onclick="switchTab('stats')">E</div>
+  </div>
+</header>
+
+<!-- ONBOARDING -->
+<main id="onboarding" class="hidden">
+  <div class="card glow">
+    <div class="sys-title mono">[SYSTEM NOTIFICATION]</div>
+    <h2>Awakening Detected</h2>
+    <p>You have been selected as a Player. Complete your setup to generate your zero-equipment calisthenics quests.</p>
+
+    <label>Player Name</label>
+    <input type="text" id="obName" placeholder="e.g., Dhyan" />
+
+    <label>Primary Goal</label>
+    <div class="chips" id="obGoalChips">
+      <div class="chip active" data-val="fitness">General Fitness (Strength & Form)</div>
+      <div class="chip" data-val="weight">Weight Loss (Faster Circuits)</div>
+    </div>
+
+    <label>Injuries to Avoid (moves auto-swap)</label>
+    <div class="chips" id="obInjuryChips">
+      <div class="chip" data-val="wrists">Wrists</div>
+      <div class="chip" data-val="knees">Knees</div>
+      <div class="chip" data-val="back">Lower Back</div>
+      <div class="chip" data-val="shoulders">Shoulders</div>
+    </div>
+
+    <label>Quick Fitness Test (How many squats in a row comfortably?)</label>
+    <select id="obFitness">
+      <option value="1">0–8 squats (Level 1 — Complete Beginner)</option>
+      <option value="2">9–15 squats (Level 2 — Novice)</option>
+      <option value="3">16+ squats (Level 3 — Ready to Push)</option>
+    </select>
+
+    <label>Daily Reminder Time (Optional — escalates if skipped)</label>
+    <input type="time" id="obTime" value="08:00" />
+    <div class="row mt8">
+      <input type="checkbox" id="obRemEnable" checked style="width:auto;" />
+      <span style="font-size:0.84rem;color:var(--muted);">Enable Duolingo-style roast reminders</span>
+    </div>
+
+    <button class="btn btn-primary mt12" onclick="finishOnboarding()">INITIALIZE SYSTEM</button>
+  </div>
+</main>
+
+<!-- MAIN APP -->
+<main id="appMain" class="hidden">
+
+  <!-- TAB: QUEST -->
+  <section id="tab-quest">
+    <div class="card mascot-box">
+      <div id="catContainer"></div>
+      <div style="flex:1;">
+        <div class="sys-title mono" id="catMoodLabel">NEKO SYSTEM • IDLE</div>
+        <div class="speech" id="catSpeech">Ready when you are, Player. Don't make me hiss.</div>
+      </div>
+    </div>
+
+    <div class="card glow">
+      <div class="row space-between">
+        <span class="sys-title mono" style="margin:0;">DAILY QUEST</span>
+        <span class="mono" style="font-size:0.75rem;color:var(--muted);" id="questDateLabel"></span>
+      </div>
+      <div class="row space-between mt8">
+        <div>
+          <strong id="playerTitle">Player</strong>
+          <div style="font-size:0.8rem;color:var(--muted);">Lv. <span id="statLevel">1</span> • <span id="goalLabel">General Fitness</span></div>
+        </div>
+        <div style="text-align:right;">
+          <strong style="color:var(--cyan);"><span id="todayMins">0</span> / 20 min</strong>
+          <div style="font-size:0.75rem;color:var(--muted);">Min: 5 min (streak)</div>
+        </div>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="minBar"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--muted);margin-top:4px;">
+        <span>0m</span><span>5m Streak ✓</span><span>20m Optimal (Cap)</span>
+      </div>
+
+      <div id="capBanner" class="hidden mt8" style="background:rgba(34,197,94,0.12);border:1px solid var(--green);border-radius:10px;padding:8px 10px;font-size:0.84rem;color:#86efac;">
+        ✅ <strong>That's enough for today.</strong> Optimal goal reached — XP is capped to prevent overtraining.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row space-between">
+        <h3 style="margin:0;">Today's Moves (Zero Equipment)</h3>
+        <button class="btn btn-secondary btn-sm" id="restDayBtn" onclick="toggleRestDay()">Stretching Day</button>
+      </div>
+      <p style="font-size:0.78rem;margin-top:4px;" id="questHint">Tap each move as you finish it. Rest days count as complete and never demote you.</p>
+      <div id="exerciseList"></div>
+    </div>
+
+    <div class="card">
+      <h3>Log Session Time Manually</h3>
+      <p style="font-size:0.8rem;">Finished a circuit or extra round? Add your minutes here:</p>
+      <div class="row mt8">
+        <input type="number" id="manualMins" min="1" max="60" value="5" style="margin:0;flex:1;" />
+        <button class="btn btn-primary btn-sm" onclick="logManualMinutes()">+ Log Min</button>
+      </div>
+      <div class="row mt8">
+        <button class="btn btn-green" id="completeQuestBtn" onclick="completeQuest()">CLAIM DAILY REWARD</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: SHOP -->
+  <section id="tab-shop" class="hidden">
+    <div class="card glow">
+      <div class="sys-title mono">[SYSTEM SHOP]</div>
+      <h2>Mana Exchange</h2>
+      <p>Current Balance: <strong style="color:var(--cyan);">💎 <span id="shopCrystals">0</span> Mana Crystals</strong></p>
+      <p style="font-size:0.78rem;margin-top:4px;">Earn 20 crystals per completed daily quest (50 XP + 20 💎 for Min, 100 XP + 20 💎 for Optimal).</p>
+    </div>
+
+    <div class="card">
+      <div class="row space-between">
+        <div>
+          <h3>❄️ Streak Freeze</h3>
+          <p>Automatically saves your streak if you miss a day. Max 2 held.</p>
+          <p class="mt8" style="color:var(--cyan);font-weight:700;">Owned: <span id="shopFreezes">0</span> / 2</p>
+        </div>
+        <button class="btn btn-primary btn-sm" id="buyFreezeBtn" onclick="buyFreeze()">100 💎</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>⚙️ Reminder & Settings</h3>
+      <label>Daily Reminder Time</label>
+      <input type="time" id="setRemTime" value="08:00" />
+      <div class="row mt8">
+        <button class="btn btn-secondary btn-sm" onclick="saveReminder()">Update Alarms</button>
+        <button class="btn btn-secondary btn-sm" onclick="toggleSound()">Sound: <span id="soundStatus">ON</span></button>
+      </div>
+      <button class="btn btn-danger mt12" onclick="resetProgress()">Reset All Progress</button>
+    </div>
+  </section>
+
+  <!-- TAB: STATS & CALENDAR -->
+  <section id="tab-stats" class="hidden">
+    <div class="card glow">
+      <div class="sys-title mono">[RANK STATUS]</div>
+      <div class="row space-between">
+        <div>
+          <h2 id="rankTitle">E-Rank Hunter</h2>
+          <p id="rankRuleText">5 optimal days/week to promote • 3 short days in a row demotes.</p>
+        </div>
+        <div class="rank-badge" style="font-size:1.4rem;padding:10px 14px;" id="statsRankBadge">E</div>
+      </div>
+      <div class="bar-bg mt8"><div class="bar-fill green" id="xpBar"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-top:4px;">
+        <span>XP: <span id="statXP">0</span></span>
+        <span>Optimal this week: <span id="statWeekOpt">0</span> / 5</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📅 Streak Calendar (Last 28 Days)</h3>
+      <div class="cal-grid" id="calendarGrid"></div>
+      <div style="display:flex;gap:12px;font-size:0.72rem;color:var(--muted);margin-top:8px;">
+        <span>🟢 20m Optimal</span><span>🟡 5m Streak</span><span>🔵 Frozen</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📊 Minutes (Last 7 Days)</h3>
+      <div class="chart" id="weekChart"></div>
+    </div>
+  </section>
+
+  <!-- TAB: GUIDE -->
+  <section id="tab-guide" class="hidden">
+    <div class="card glow">
+      <div class="sys-title mono">[EXERCISE CODEX]</div>
+      <h2>Beginner Zero-Equipment Moves</h2>
+      <p>Your injuries are automatically accounted for inside your daily quest.</p>
+    </div>
+    <div id="guideList"></div>
+  </section>
+
+</main>
+
+<!-- Bottom Nav -->
+<nav id="appNav" class="hidden">
+  <button class="nav-btn active" data-tab="quest" onclick="switchTab('quest')"><span class="ico">⚔️</span>Quest</button>
+  <button class="nav-btn" data-tab="shop" onclick="switchTab('shop')"><span class="ico">🛒</span>Shop</button>
+  <button class="nav-btn" data-tab="stats" onclick="switchTab('stats')"><span class="ico">📈</span>Rank</button>
+  <button class="nav-btn" data-tab="guide" onclick="switchTab('guide')"><span class="ico">📖</span>Guide</button>
+</nav>
+
+<script>
+const STORAGE_KEY = "arise_v1_state";
+const RANKS = ["E", "D", "C", "B", "A", "S"];
+const ROASTS = [
+  "Still waiting. The wall misses your push-ups.",
+  "Your streak is staring at you with fear in its eyes.",
+  "Five minutes. You've spent longer scrolling today.",
+  "Do you want to be E-Rank forever? Move.",
+  "I'm a cat and even I stretch more than you."
+];
+
+const EXERCISES = [
+  { id: "wall_push", name: "Wall Push-ups", target: "Chest & Arms", cue: "Hands on wall, body straight, lower chest slowly.", avoid: ["wrists", "shoulders"], swap: "standing_squeeze", baseReps: "10 reps" },
+  { id: "standing_squeeze", name: "Chest Palm Squeeze", target: "Chest & Arms", cue: "Press palms together hard at chest height for 3 seconds.", avoid: [], baseReps: "10 squeezes" },
+  { id: "squats", name: "Bodyweight Squats", target: "Legs", cue: "Feet shoulder-width, sit back like into a chair.", avoid: ["knees"], swap: "glute_bridge", baseReps: "10 reps" },
+  { id: "glute_bridge", name: "Glute Bridges", target: "Glutes & Core", cue: "Lie on back, drive hips up and squeeze at top.", avoid: [], baseReps: "12 reps" },
+  { id: "plank", name: "Forearm Plank", target: "Core", cue: "Keep body flat like a board. Don't sag hips.", avoid: ["shoulders", "back"], swap: "dead_bug", baseReps: "20 sec" },
+  { id: "dead_bug", name: "Dead Bugs", target: "Core", cue: "Lower opposite arm and leg slowly, back flat.", avoid: [], baseReps: "8 / side" },
+  { id: "rev_snow", name: "Reverse Snow Angels", target: "Upper Back", cue: "Face down, sweep arms out and back off the floor.", avoid: ["back"], swap: "scap_squeeze", baseReps: "10 reps" },
+  { id: "scap_squeeze", name: "Seated Shoulder Squeezes", target: "Upper Back", cue: "Pull shoulder blades together and hold 2 seconds.", avoid: [], baseReps: "12 reps" }
+];
+
+const STRETCHES = [
+  { id: "s_neck", name: "Neck Rolls & Shoulder Shrugs", target: "Mobility", cue: "Gentle circles, slow breathing.", baseReps: "60 sec" },
+  { id: "s_cat", name: "Cat-Cow Stretch", target: "Spine", cue: "Arch and round your back smoothly.", baseReps: "60 sec" },
+  { id: "s_ham", name: "Seated Hamstring Reach", target: "Legs", cue: "Keep chest tall, hold lightly.", baseReps: "45 sec / side" },
+  { id: "s_child", name: "Child's Pose", target: "Recovery", cue: "Sink hips back, arms forward, breathe deep.", baseReps: "60 sec" }
+];
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function daysBetween(a, b) {
+  return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000);
+}
+
+let state = loadState();
+
+function defaultState() {
+  return {
+    onboarded: false,
+    name: "Player",
+    goal: "fitness",
+    injuries: [],
+    level: 1,
+    xp: 0,
+    crystals: 0,
+    freezes: 0,
+    rankIdx: 0,
+    streak: 0,
+    shortDaysInRow: 0,
+    remHour: 8,
+    remMin: 0,
+    remEnabled: true,
+    sound: true,
+    lastOpenDate: todayStr(),
+    lastCompletedDate: "",
+    today: { date: todayStr(), mins: 0, doneIds: [], claimedMin: false, claimedFull: false, isRest: false },
+    history: {} // { "YYYY-MM-DD": { mins, status: "full"|"min"|"freeze" } }
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+  } catch (e) {}
+  return defaultState();
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function playTone(freq, dur = 0.12) {
+  if (!state.sound) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = freq;
+    osc.type = "triangle";
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + dur);
+  } catch (e) {}
+}
+
+function buzz(ms = 40) {
+  if (window.AndroidBridge && AndroidBridge.vibrate) AndroidBridge.vibrate(ms);
+  else if (navigator.vibrate) navigator.vibrate(ms);
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function renderCat(mood = "idle") {
+  const colors = { idle: "#00d4ff", happy: "#22c55e", sad: "#f59e0b", angry: "#ef4444" };
+  const c = colors[mood] || "#00d4ff";
+  const mouth = mood === "happy"
+    ? '<path d="M36 56 Q44 64 52 56" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    : mood === "angry"
+    ? '<path d="M36 60 Q44 54 52 60" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    : mood === "sad"
+    ? '<path d="M38 61 Q44 56 50 61" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+    : '<path d="M38 58 L50 58" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>';
+  const brows = mood === "angry"
+    ? '<line x1="28" y1="36" x2="39" y2="41" stroke="#fff" stroke-width="3"/><line x1="60" y1="36" x2="49" y2="41" stroke="#fff" stroke-width="3"/>'
+    : mood === "sad"
+    ? '<line x1="28" y1="41" x2="39" y2="37" stroke="#fff" stroke-width="2.5"/><line x1="60" y1="41" x2="49" y2="37" stroke="#fff" stroke-width="2.5"/>'
+    : "";
+  document.getElementById("catContainer").innerHTML = `
+    <svg class="cat-svg" viewBox="0 0 88 88">
+      <polygon points="18,34 24,10 40,26" fill="#132240" stroke="${c}" stroke-width="2.5"/>
+      <polygon points="70,34 64,10 48,26" fill="#132240" stroke="${c}" stroke-width="2.5"/>
+      <circle cx="44" cy="48" r="28" fill="#132240" stroke="${c}" stroke-width="2.5"/>
+      <circle cx="34" cy="45" r="4" fill="#fff"/>
+      <circle cx="54" cy="45" r="4" fill="#fff"/>
+      ${brows}
+      <polygon points="41,51 47,51 44,55" fill="${c}"/>
+      ${mouth}
+    </svg>`;
+  document.getElementById("catMoodLabel").textContent = "NEKO SYSTEM • " + mood.toUpperCase();
+}
+
+function handleDayRollover() {
+  const t = todayStr();
+  if (state.lastOpenDate !== t) {
+    const gap = daysBetween(state.lastOpenDate, t);
+    if (gap >= 1) {
+      // Check yesterday
+      const yDate = state.today.date;
+      if (state.today.mins < 5 && !state.today.isRest) {
+        if (state.freezes > 0 && state.streak > 0) {
+          state.freezes -= 1;
+          state.history[yDate] = { mins: state.today.mins, status: "freeze" };
+          toast("❄️ Streak Freeze used automatically!");
+        } else {
+          state.streak = 0;
+          state.xp = Math.max(0, state.xp - 30);
+          state.shortDaysInRow += 1;
+          if (state.shortDaysInRow >= 3 && state.rankIdx > 0) {
+            state.rankIdx -= 1;
+            state.shortDaysInRow = 0;
+            toast("💀 Demoted to " + RANKS[state.rankIdx] + "-Rank.");
+          }
+        }
+      }
+    }
+    state.today = { date: t, mins: 0, doneIds: [], claimedMin: false, claimedFull: false, isRest: false };
+    state.lastOpenDate = t;
+    saveState();
+  }
+}
+
+function setupOnboardingChips() {
+  document.querySelectorAll("#obGoalChips .chip").forEach(ch => {
+    ch.onclick = () => {
+      document.querySelectorAll("#obGoalChips .chip").forEach(c => c.classList.remove("active"));
+      ch.classList.add("active");
+    };
+  });
+  document.querySelectorAll("#obInjuryChips .chip").forEach(ch => {
+    ch.onclick = () => ch.classList.toggle("active");
+  });
+}
+
+function finishOnboarding() {
+  state.name = (document.getElementById("obName").value || "Player").trim();
+  const activeGoal = document.querySelector("#obGoalChips .chip.active");
+  state.goal = activeGoal ? activeGoal.dataset.val : "fitness";
+  state.injuries = Array.from(document.querySelectorAll("#obInjuryChips .chip.active")).map(c => c.dataset.val);
+  state.level = parseInt(document.getElementById("obFitness").value, 10) || 1;
+  const tv = document.getElementById("obTime").value || "08:00";
+  const [hh, mm] = tv.split(":").map(Number);
+  state.remHour = hh; state.remMin = mm;
+  state.remEnabled = document.getElementById("obRemEnable").checked;
+  state.onboarded = true;
+  saveState();
+
+  if (window.AndroidBridge && state.remEnabled) {
+    AndroidBridge.setReminders(state.remHour, state.remMin, state.streak);
+  }
+  playTone(580, 0.2);
+  buzz(60);
+  bootUI();
+}
+
+function getTodayWorkout() {
+  if (state.today.isRest) return STRETCHES;
+  const mult = state.level === 1 ? 1 : state.level === 2 ? 1.4 : 1.8;
+  return ["wall_push", "squats", "plank", "rev_snow"].map(id => {
+    let ex = EXERCISES.find(e => e.id === id);
+    if (ex.avoid.some(inj => state.injuries.includes(inj)) && ex.swap) {
+      ex = EXERCISES.find(e => e.id === ex.swap);
+    }
+    const label = state.goal === "weight" ? ex.baseReps + " • Fast pace" : ex.baseReps + " • Controlled";
+    return Object.assign({}, ex, { displayReps: state.level > 1 ? label + " (Lv" + state.level + ")" : label });
+  });
+}
+
+function toggleExercise(id) {
+  const idx = state.today.doneIds.indexOf(id);
+  if (idx >= 0) {
+    state.today.doneIds.splice(idx, 1);
+  } else {
+    state.today.doneIds.push(id);
+    state.today.mins = Math.min(60, state.today.mins + (state.today.isRest ? 3 : 5));
+    playTone(520, 0.1);
+    buzz(30);
+  }
+  saveState();
+  renderAll();
+}
+
+function toggleRestDay() {
+  state.today.isRest = !state.today.isRest;
+  state.today.doneIds = [];
+  saveState();
+  renderAll();
+}
+
+function logManualMinutes() {
+  const val = parseInt(document.getElementById("manualMins").value, 10) || 0;
+  if (val <= 0) return;
+  state.today.mins = Math.min(90, state.today.mins + val);
+  playTone(460, 0.1);
+  buzz(25);
+  saveState();
+  renderAll();
+  toast("Logged +" + val + " min!");
+}
+
+function completeQuest() {
+  const mins = state.today.mins;
+  const isRest = state.today.isRest;
+  if (!isRest && mins < 5) {
+    toast("Do at least 5 minutes first to keep your streak!");
+    renderCat("angry");
+    buzz(100);
+    return;
+  }
+
+  let rewarded = false;
+  if (!state.today.claimedMin) {
+    state.today.claimedMin = true;
+    state.streak += 1;
+    state.xp += 50;
+    state.crystals += 20;
+    state.lastCompletedDate = todayStr();
+    state.history[todayStr()] = { mins: Math.max(mins, isRest ? 5 : mins), status: (mins >= 20 || isRest) ? "full" : "min" };
+    if (window.AndroidBridge && AndroidBridge.markQuestDoneToday) {
+      AndroidBridge.markQuestDoneToday(todayStr());
+    }
+    rewarded = true;
+  }
+
+  if ((mins >= 20 || isRest) && !state.today.claimedFull) {
+    state.today.claimedFull = true;
+    state.xp += 50;
+    state.shortDaysInRow = 0;
+    state.history[todayStr()] = { mins: Math.max(mins, isRest ? 10 : mins), status: "full" };
+    rewarded = true;
+  }
+
+  // Level & Rank checks
+  state.level = Math.max(state.level, 1 + Math.floor(state.xp / 300));
+  const optThisWeek = countOptimalLast7Days();
+  if (optThisWeek >= 5 && state.rankIdx < RANKS.length - 1) {
+    state.rankIdx += 1;
+    toast("🎉 PROMOTED TO " + RANKS[state.rankIdx] + "-RANK!");
+  } else if (rewarded) {
+    toast(state.today.claimedFull ? "⚔️ Optimal Quest Complete! +20 💎" : "🔥 Streak Saved! Reach 20m for full XP.");
+  } else {
+    toast("Already claimed today's rewards!");
+  }
+
+  playTone(720, 0.2);
+  buzz(70);
+  saveState();
+  renderAll();
+}
+
+function countOptimalLast7Days() {
+  let c = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    if (state.history[key] && state.history[key].status === "full") c++;
+  }
+  return c;
+}
+
+function buyFreeze() {
+  if (state.freezes >= 2) { toast("Max 2 Streak Freezes held!"); return; }
+  if (state.crystals < 100) { toast("Need 100 Mana Crystals!"); return; }
+  state.crystals -= 100;
+  state.freezes += 1;
+  playTone(640, 0.15);
+  buzz(50);
+  saveState();
+  renderAll();
+  toast("❄️ Streak Freeze acquired!");
+}
+
+function saveReminder() {
+  const tv = document.getElementById("setRemTime").value || "08:00";
+  const [hh, mm] = tv.split(":").map(Number);
+  state.remHour = hh; state.remMin = mm;
+  saveState();
+  if (window.AndroidBridge && AndroidBridge.setReminders) {
+    AndroidBridge.setReminders(hh, mm, state.streak);
+  }
+  toast("Reminders updated for " + tv);
+}
+
+function toggleSound() {
+  state.sound = !state.sound;
+  saveState();
+  renderAll();
+}
+
+function resetProgress() {
+  if (!confirm("Reset all streaks, XP, and settings?")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = defaultState();
+  location.reload();
+}
+
+function switchTab(tab) {
+  ["quest", "shop", "stats", "guide"].forEach(t => {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+  });
+  document.querySelectorAll(".nav-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === tab);
+  });
+}
+
+function renderAll() {
+  document.getElementById("hudStreak").textContent = state.streak;
+  document.getElementById("hudCrystals").textContent = state.crystals;
+  document.getElementById("hudRank").textContent = RANKS[state.rankIdx];
+  document.getElementById("playerTitle").textContent = state.name;
+  document.getElementById("statLevel").textContent = state.level;
+  document.getElementById("goalLabel").textContent = state.goal === "weight" ? "Weight Loss" : "General Fitness";
+  document.getElementById("questDateLabel").textContent = state.today.date;
+  document.getElementById("todayMins").textContent = state.today.mins;
+  document.getElementById("minBar").style.width = Math.min(100, (state.today.mins / 20) * 100) + "%";
+  document.getElementById("capBanner").classList.toggle("hidden", state.today.mins < 20);
+  document.getElementById("restDayBtn").textContent = state.today.isRest ? "Back to Quest" : "Stretching Day";
+
+  // Mascot mood
+  if (state.today.claimedFull || state.today.mins >= 20) {
+    renderCat("happy");
+    document.getElementById("catSpeech").textContent = "Good work, " + state.name + ". That's enough for today—rest up!";
+  } else if (state.today.mins >= 5) {
+    renderCat("idle");
+    document.getElementById("catSpeech").textContent = "Streak is safe! Hit 20 min to protect your " + RANKS[state.rankIdx] + "-Rank.";
+  } else {
+    const hr = new Date().getHours();
+    const mood = hr >= 20 ? "angry" : hr >= 14 ? "sad" : "idle";
+    renderCat(mood);
+    document.getElementById("catSpeech").textContent = ROASTS[Math.min(ROASTS.length - 1, Math.floor(hr / 5))];
+  }
+
+  // Exercises
+  const list = getTodayWorkout();
+  document.getElementById("exerciseList").innerHTML = list.map(ex => {
+    const done = state.today.doneIds.includes(ex.id);
+    return `<div class="ex-item ${done ? "done" : ""}" onclick="toggleExercise('${ex.id}')">
+      <div class="ex-info">
+        <strong>${ex.name}</strong>
+        <span>${ex.displayReps || ex.baseReps} • ${ex.target}</span>
+      </div>
+      <div class="check">${done ? "✓" : ""}</div>
+    </div>`;
+  }).join("");
+
+  // Shop
+  document.getElementById("shopCrystals").textContent = state.crystals;
+  document.getElementById("shopFreezes").textContent = state.freezes;
+  document.getElementById("buyFreezeBtn").disabled = (state.freezes >= 2 || state.crystals < 100);
+  document.getElementById("soundStatus").textContent = state.sound ? "ON" : "OFF";
+  document.getElementById("setRemTime").value = String(state.remHour).padStart(2, "0") + ":" + String(state.remMin).padStart(2, "0");
+
+  // Stats
+  document.getElementById("rankTitle").textContent = RANKS[state.rankIdx] + "-Rank Hunter";
+  document.getElementById("statsRankBadge").textContent = RANKS[state.rankIdx];
+  document.getElementById("statXP").textContent = state.xp;
+  document.getElementById("xpBar").style.width = ((state.xp % 300) / 300) * 100 + "%";
+  document.getElementById("statWeekOpt").textContent = countOptimalLast7Days();
+
+  // Calendar (last 28 days)
+  let calHtml = "";
+  for (let i = 27; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const rec = state.history[key];
+    const cls = rec ? rec.status : "";
+    calHtml += `<div class="cal-day ${cls} ${i === 0 ? "today" : ""}">${d.getDate()}</div>`;
+  }
+  document.getElementById("calendarGrid").innerHTML = calHtml;
+
+  // Week Chart
+  let chartHtml = "";
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const m = i === 0 ? state.today.mins : (state.history[key] ? state.history[key].mins : 0);
+    const h = Math.min(100, Math.round((m / 25) * 100));
+    const lbl = d.toLocaleDateString("en-US", { weekday: "short" }).slice(0, 2);
+    chartHtml += `<div class="chart-col"><div class="chart-bar" style="height:${Math.max(4, h)}%;"></div><div class="chart-lbl">${lbl}</div></div>`;
+  }
+  document.getElementById("weekChart").innerHTML = chartHtml;
+
+  // Guide
+  document.getElementById("guideList").innerHTML = EXERCISES.map(ex => `
+    <div class="card">
+      <strong>${ex.name}</strong> <span style="color:var(--cyan);font-size:0.78rem;">• ${ex.target}</span>
+      <p class="mt8" style="font-size:0.84rem;">${ex.cue}</p>
+    </div>`).join("");
+}
+
+function bootUI() {
+  handleDayRollover();
+  if (!state.onboarded) {
+    document.getElementById("onboarding").classList.remove("hidden");
+    document.getElementById("appHeader").classList.add("hidden");
+    document.getElementById("appMain").classList.add("hidden");
+    document.getElementById("appNav").classList.add("hidden");
+    setupOnboardingChips();
+  } else {
+    document.getElementById("onboarding").classList.add("hidden");
+    document.getElementById("appHeader").classList.remove("hidden");
+    document.getElementById("appMain").classList.remove("hidden");
+    document.getElementById("appNav").classList.remove("hidden");
+    renderAll();
+  }
+}
+
+bootUI();
+</script>
+</body>
+</html>
