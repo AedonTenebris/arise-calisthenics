@@ -334,6 +334,16 @@
   <!-- TAB: STATS & CALENDAR -->
   <section id="tab-stats" class="hidden">
     <div class="card glow">
+  <div class="sys-title mono">[SQUAD LEADERBOARD]</div>
+  <div class="row">
+    <input type="text" id="squadInput" placeholder="Squad Code (e.g. SQUAD1)" style="margin:0;flex:1;text-transform:uppercase;" />
+    <button class="btn btn-primary btn-sm" onclick="joinSquad()">Join / Sync</button>
+  </div>
+  <div id="leaderboardList" class="mt8">
+    <p style="font-size:0.82rem;">Enter a shared code to compete with friends.</p>
+  </div>
+</div>
+    <div class="card glow">
       <div class="sys-title mono">[RANK STATUS]</div>
       <div class="row space-between">
         <div>
@@ -385,6 +395,7 @@
 
 <script>
 const STORAGE_KEY = "arise_v1_state";
+const FIREBASE_URL = "https://arise-app-8b628-default-rtdb.asia-southeast1.firebasedatabase.app";
 const RANKS = ["E", "D", "C", "B", "A", "S"];
 const ROASTS = [
   "Still waiting. The wall misses your push-ups.",
@@ -425,14 +436,16 @@ let state = loadState();
 
 function defaultState() {
   return {
+    squadCode: "",
+playerId: "p_" + Math.random().toString(36).slice(2, 10),
     onboarded: false,
     name: "Player",
     goal: "fitness",
     injuries: [],
     level: 1,
     xp: 0,
-    crystals: 0,
-    freezes: 0,
+    crystals: 100,
+    freezes: 1,
     rankIdx: 0,
     streak: 0,
     shortDaysInRow: 0,
@@ -457,6 +470,48 @@ function loadState() {
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+async function syncSquad() {
+  if (!state.squadCode || !FIREBASE_URL) return;
+  const code = state.squadCode.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+  const payload = {
+    name: state.name,
+    rank: RANKS[state.rankIdx],
+    xp: state.xp,
+    streak: state.streak,
+    minsToday: state.today.mins,
+    updated: Date.now()
+  };
+  try {
+    await fetch(`${FIREBASE_URL}/squads/${code}/${state.playerId}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const res = await fetch(`${FIREBASE_URL}/squads/${code}.json`);
+    const data = await res.json();
+    if (!data) return;
+    const rows = Object.values(data).sort((a, b) => (b.xp || 0) - (a.xp || 0));
+    document.getElementById("leaderboardList").innerHTML = rows.map((p, i) => `
+      <div class="ex-item" style="margin-top:6px;">
+        <div class="ex-info">
+          <strong>#${i + 1} ${p.name} <span style="color:var(--cyan);">[${p.rank}]</span></strong>
+          <span>🔥 ${p.streak}d streak • ${p.minsToday || 0}m today</span>
+        </div>
+        <strong style="color:var(--green);">${p.xp} XP</strong>
+      </div>`).join("");
+  } catch (e) {
+    document.getElementById("leaderboardList").innerHTML = `<p style="font-size:0.8rem;">Offline — will sync when connected.</p>`;
+  }
+}
+
+function joinSquad() {
+  const val = (document.getElementById("squadInput").value || "").trim().toUpperCase();
+  if (!val) { toast("Enter a squad code first!"); return; }
+  state.squadCode = val;
+  saveState();
+  syncSquad();
+  toast("Synced with squad: " + val);
 }
 
 function playTone(freq, dur = 0.12) {
@@ -730,6 +785,7 @@ function switchTab(tab) {
 }
 
 function renderAll() {
+if (state.squadCode) document.getElementById("squadInput").value = state.squadCode;
   document.getElementById("hudStreak").textContent = state.streak;
   document.getElementById("hudCrystals").textContent = state.crystals;
   document.getElementById("hudRank").textContent = RANKS[state.rankIdx];
