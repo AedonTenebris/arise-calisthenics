@@ -24,7 +24,16 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Decode Keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > $RUNNER_TEMP/arise.jks
+
       - name: Build Debug APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/arise.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleDebug --stacktrace
 
       - name: Upload APK Artifact
