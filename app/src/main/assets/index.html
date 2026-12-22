@@ -244,6 +244,11 @@
 
   <!-- TAB: QUEST -->
   <section id="tab-quest">
+    <div class="card hidden" id="foodWarning" style="border-color:var(--amber);">
+      <div class="sys-title mono" style="color:var(--amber);">⚠️ WARNING</div>
+      <p>Exercise alone may not change your weight. Food matters a lot. <a href="#" style="color:var(--cyan);" onclick="switchTab('guide');document.getElementById('foodCard').scrollIntoView();return false;">Read the food guide</a></p>
+    </div>
+
     <div class="card mascot-box">
       <div id="catContainer"></div>
       <div style="flex:1;">
@@ -382,6 +387,17 @@
       <div class="sys-title mono">[EXERCISE CODEX]</div>
       <h2>Beginner Zero-Equipment Moves</h2>
       <p>Your injuries are automatically accounted for inside your daily quest.</p>
+    </div>
+    <div class="card" id="foodCard" style="scroll-margin-top:70px;">
+      <div class="sys-title mono">[FOOD GUIDE]</div>
+      <h3>Eating well</h3>
+      <p>• Eat regular meals. Don't skip them to "make up" for anything.<br>
+      • Fill about half your plate with vegetables.<br>
+      • Include protein: dal, eggs, fish, chicken, curd or beans.<br>
+      • Keep sugary drinks, sweets and fried snacks occasional.<br>
+      • Drink water through the day.<br>
+      • Avoid crash diets. Fuel your training.</p>
+      <p class="mt8">General advice only. If you have a health condition or want a diet plan, ask a doctor or dietitian.</p>
     </div>
     <div id="guideList"></div>
   </section>
@@ -936,6 +952,8 @@ function renderAll() {
 
   document.getElementById("questHint").textContent = state.today.isRest ? "Gentle stretching. Tick each one as you finish it." : (ROUTINES[state.goal] || ROUTINES.fitness).hint;
   document.getElementById("setGoal").value = state.goal;
+
+  document.getElementById("foodWarning").classList.toggle("hidden", state.goal !== "weight");
 
   // Shop
   document.getElementById("shopCrystals").textContent = state.crystals;
