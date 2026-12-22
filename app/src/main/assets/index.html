@@ -334,15 +334,13 @@
   <!-- TAB: STATS & CALENDAR -->
   <section id="tab-stats" class="hidden">
     <div class="card glow">
-  <div class="sys-title mono">[SQUAD LEADERBOARD]</div>
-  <div class="row">
-    <input type="text" id="squadInput" placeholder="Squad Code (e.g. SQUAD1)" style="margin:0;flex:1;text-transform:uppercase;" />
-    <button class="btn btn-primary btn-sm" onclick="joinSquad()">Join / Sync</button>
-  </div>
-  <div id="leaderboardList" class="mt8">
-    <p style="font-size:0.82rem;">Enter a shared code to compete with friends.</p>
-  </div>
-</div>
+      <div class="sys-title mono">[SQUAD LEADERBOARD]</div>
+      <div class="row">
+        <input type="text" id="squadInput" placeholder="Squad Code (e.g. SQUAD1)" style="margin:0;flex:1;text-transform:uppercase;" />
+        <button class="btn btn-primary btn-sm" onclick="joinSquad()">Join / Sync</button>
+      </div>
+      <div id="leaderboardList" class="mt8"><p style="font-size:0.82rem;">Enter a shared code to compete with friends.</p></div>
+    </div>
     <div class="card glow">
       <div class="sys-title mono">[RANK STATUS]</div>
       <div class="row space-between">
@@ -416,6 +414,17 @@ const EXERCISES = [
   { id: "scap_squeeze", name: "Seated Shoulder Squeezes", target: "Upper Back", cue: "Pull shoulder blades together and hold 2 seconds.", avoid: [], baseReps: "12 reps" }
 ];
 
+// Harder versions unlocked by level (highest first)
+const UPGRADES = {
+  wall_push: [{ level: 7, id: "full_push" }, { level: 4, id: "knee_push" }],
+  squats: [{ level: 4, id: "tempo_squat" }]
+};
+EXERCISES.push(
+  { id: "knee_push", name: "Knee Push-ups", target: "Chest & Arms", cue: "Knees down, straight line from head to knees.", avoid: [], baseReps: "6 reps" },
+  { id: "full_push", name: "Full Push-ups", target: "Chest & Arms", cue: "Body straight, lower until elbows reach about 90 degrees.", avoid: [], baseReps: "5 reps" },
+  { id: "tempo_squat", name: "Slow Squats", target: "Legs", cue: "3 seconds down, 1 second pause, stand up.", avoid: [], baseReps: "8 reps" }
+);
+
 const STRETCHES = [
   { id: "s_neck", name: "Neck Rolls & Shoulder Shrugs", target: "Mobility", cue: "Gentle circles, slow breathing.", baseReps: "60 sec" },
   { id: "s_cat", name: "Cat-Cow Stretch", target: "Spine", cue: "Arch and round your back smoothly.", baseReps: "60 sec" },
@@ -437,7 +446,7 @@ let state = loadState();
 function defaultState() {
   return {
     squadCode: "",
-playerId: "p_" + Math.random().toString(36).slice(2, 10),
+    playerId: "p_" + Math.random().toString(36).slice(2, 10),
     onboarded: false,
     name: "Player",
     goal: "fitness",
@@ -471,47 +480,45 @@ function loadState() {
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
+
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+}
+
 async function syncSquad() {
   if (!state.squadCode || !FIREBASE_URL) return;
   const code = state.squadCode.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
-  const payload = {
-    name: state.name,
-    rank: RANKS[state.rankIdx],
-    xp: state.xp,
-    streak: state.streak,
-    minsToday: state.today.mins,
-    updated: Date.now()
-  };
+  const payload = { name: state.name, rank: RANKS[state.rankIdx], xp: state.xp, streak: state.streak, minsToday: state.today.mins, updated: Date.now() };
+  const box = document.getElementById("leaderboardList");
   try {
-    await fetch(`${FIREBASE_URL}/squads/${code}/${state.playerId}.json`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
+    const put = await fetch(`${FIREBASE_URL}/squads/${code}/${state.playerId}.json`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
     });
     const res = await fetch(`${FIREBASE_URL}/squads/${code}.json`);
+    if (!put.ok || !res.ok) { box.innerHTML = `<p style="font-size:0.8rem;">Database refused access. Check your Firebase rules.</p>`; return; }
     const data = await res.json();
     if (!data) return;
     const rows = Object.values(data).sort((a, b) => (b.xp || 0) - (a.xp || 0));
-    document.getElementById("leaderboardList").innerHTML = rows.map((p, i) => `
+    box.innerHTML = rows.map((p, i) => `
       <div class="ex-item" style="margin-top:6px;">
         <div class="ex-info">
-          <strong>#${i + 1} ${p.name} <span style="color:var(--cyan);">[${p.rank}]</span></strong>
-          <span>🔥 ${p.streak}d streak • ${p.minsToday || 0}m today</span>
+          <strong>#${i + 1} ${esc(p.name)} <span style="color:var(--cyan);">[${esc(p.rank)}]</span></strong>
+          <span>🔥 ${esc(p.streak)}d streak • ${esc(p.minsToday || 0)}m today</span>
         </div>
-        <strong style="color:var(--green);">${p.xp} XP</strong>
+        <strong style="color:var(--green);">${esc(p.xp)} XP</strong>
       </div>`).join("");
   } catch (e) {
-    document.getElementById("leaderboardList").innerHTML = `<p style="font-size:0.8rem;">Offline — will sync when connected.</p>`;
+    box.innerHTML = `<p style="font-size:0.8rem;">Offline — will sync when connected.</p>`;
   }
 }
 
 function joinSquad() {
-  const val = (document.getElementById("squadInput").value || "").trim().toUpperCase();
+  const val = (document.getElementById("squadInput").value || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
   if (!val) { toast("Enter a squad code first!"); return; }
   state.squadCode = val;
   saveState();
   syncSquad();
-  toast("Synced with squad: " + val);
+  toast("Syncing with squad: " + val);
 }
 
 function playTone(freq, dur = 0.12) {
@@ -571,33 +578,96 @@ function renderCat(mood = "idle") {
   document.getElementById("catMoodLabel").textContent = "NEKO SYSTEM • " + mood.toUpperCase();
 }
 
+function dateKey(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function addDays(key, n) {
+  const d = new Date(key + "T12:00:00");
+  d.setDate(d.getDate() + n);
+  return dateKey(d);
+}
+
+// Gives the rewards earned by state.today, each only once
+function applyRewards() {
+  const t = state.today;
+  if (t.mins < 5) return false;
+  const full = t.isRest || t.mins >= 20;
+  let rewarded = false;
+  if (!t.claimedMin) {
+    t.claimedMin = true;
+    state.streak += 1;
+    state.xp += 50;
+    state.crystals += 20;
+    state.lastCompletedDate = t.date;
+    if (window.AndroidBridge && AndroidBridge.markQuestDoneToday) AndroidBridge.markQuestDoneToday(t.date);
+    rewarded = true;
+  }
+  if (full && !t.claimedFull) {
+    t.claimedFull = true;
+    state.xp += 50;
+    rewarded = true;
+  }
+  state.history[t.date] = { mins: t.mins, status: t.isRest ? "rest" : t.claimedFull ? "full" : "min" };
+  state.level = Math.max(state.level, (state.startLevel || 1) + Math.floor(state.xp / 600));
+  return rewarded;
+}
+
+// 5 full training days within 7 days, none of them already used for a promotion
+function checkPromotion() {
+  let count = 0;
+  for (let i = 0; i < 7; i++) {
+    const key = addDays(state.today.date, -i);
+    if (state.lastPromoted && key <= state.lastPromoted) break;
+    if (state.history[key] && state.history[key].status === "full") count++;
+  }
+  if (count < 5 || state.rankIdx >= RANKS.length - 1) return false;
+  state.rankIdx += 1;
+  state.lastPromoted = state.today.date;
+  return true;
+}
+
+function countShortDay() {
+  state.shortDaysInRow += 1;
+  if (state.shortDaysInRow >= 3) {
+    state.shortDaysInRow = 0;
+    if (state.rankIdx > 0) {
+      state.rankIdx -= 1;
+      toast("💀 Demoted to " + RANKS[state.rankIdx] + "-Rank.");
+    }
+  }
+}
+
 function handleDayRollover() {
   const t = todayStr();
-  if (state.lastOpenDate !== t) {
-    const gap = daysBetween(state.lastOpenDate, t);
-    if (gap >= 1) {
-      // Check yesterday
-      const yDate = state.today.date;
-      if (state.today.mins < 5 && !state.today.isRest) {
-        if (state.freezes > 0 && state.streak > 0) {
-          state.freezes -= 1;
-          state.history[yDate] = { mins: state.today.mins, status: "freeze" };
-          toast("❄️ Streak Freeze used automatically!");
-        } else {
-          state.streak = 0;
-          state.xp = Math.max(0, state.xp - 30);
-          state.shortDaysInRow += 1;
-          if (state.shortDaysInRow >= 3 && state.rankIdx > 0) {
-            state.rankIdx -= 1;
-            state.shortDaysInRow = 0;
-            toast("💀 Demoted to " + RANKS[state.rankIdx] + "-Rank.");
-          }
-        }
-      }
+  if (t <= state.today.date) return;
+  applyRewards();          // counts minutes you did but never claimed
+  checkPromotion();
+  // Settle every day from the last open one up to yesterday
+  for (let day = state.today.date; day < t; day = addDays(day, 1)) {
+    const rec = state.history[day];
+    if (rec && (rec.status === "full" || rec.status === "rest")) {
+      state.shortDaysInRow = 0;
+    } else if (rec && rec.status === "min") {
+      countShortDay();
+    } else if (state.freezes > 0 && state.streak > 0) {
+      state.freezes -= 1;
+      state.history[day] = { mins: 0, status: "freeze" };
+      toast("❄️ Streak Freeze used automatically!");
+    } else {
+      state.streak = 0;
+      state.xp = Math.max(0, state.xp - 30);
+      countShortDay();
     }
-    state.today = { date: t, mins: 0, doneIds: [], claimedMin: false, claimedFull: false, isRest: false };
-    state.lastOpenDate = t;
-    saveState();
+  }
+  state.today = { date: t, mins: 0, doneIds: [], claimedMin: false, claimedFull: false, isRest: false };
+  state.lastOpenDate = t;
+  saveState();
+}
+
+function refreshReminders() {
+  if (state.onboarded && state.remEnabled && window.AndroidBridge && AndroidBridge.setReminders) {
+    AndroidBridge.setReminders(state.remHour, state.remMin, state.streak);
   }
 }
 
@@ -619,11 +689,13 @@ function finishOnboarding() {
   state.goal = activeGoal ? activeGoal.dataset.val : "fitness";
   state.injuries = Array.from(document.querySelectorAll("#obInjuryChips .chip.active")).map(c => c.dataset.val);
   state.level = parseInt(document.getElementById("obFitness").value, 10) || 1;
+  state.startLevel = state.level;
   const tv = document.getElementById("obTime").value || "08:00";
   const [hh, mm] = tv.split(":").map(Number);
   state.remHour = hh; state.remMin = mm;
   state.remEnabled = document.getElementById("obRemEnable").checked;
   state.onboarded = true;
+  state.today.date = state.lastOpenDate = todayStr();
   saveState();
 
   if (window.AndroidBridge && state.remEnabled) {
@@ -636,24 +708,39 @@ function finishOnboarding() {
 
 function getTodayWorkout() {
   if (state.today.isRest) return STRETCHES;
-  const mult = state.level === 1 ? 1 : state.level === 2 ? 1.4 : 1.8;
-  return ["wall_push", "squats", "plank", "rev_snow"].map(id => {
-    let ex = EXERCISES.find(e => e.id === id);
+  return ["wall_push", "squats", "plank", "rev_snow"].map(slot => {
+    let ex = EXERCISES.find(e => e.id === slot);
+    let since = 1;
     if (ex.avoid.some(inj => state.injuries.includes(inj)) && ex.swap) {
       ex = EXERCISES.find(e => e.id === ex.swap);
+    } else {
+      const up = (UPGRADES[slot] || []).find(u => state.level >= u.level);
+      if (up) { ex = EXERCISES.find(e => e.id === up.id); since = up.level; }
     }
-    const label = state.goal === "weight" ? ex.baseReps + " • Fast pace" : ex.baseReps + " • Controlled";
-    return Object.assign({}, ex, { displayReps: state.level > 1 ? label + " (Lv" + state.level + ")" : label });
+    // about 15% more per level, up to double, restarting at each harder version
+    const mult = Math.min(2, 1 + 0.15 * (state.level - since));
+    const reps = ex.baseReps.replace(/\d+/, n => Math.round(n * mult));
+    const pace = state.goal === "weight" ? "Fast pace" : "Controlled";
+    // keep the original slot id so ticks survive a level-up
+    return Object.assign({}, ex, { id: slot, displayReps: "Lv" + state.level + " • " + reps + " • " + pace });
   });
 }
 
 function toggleExercise(id) {
-  const idx = state.today.doneIds.indexOf(id);
+  handleDayRollover();
+  const t = state.today;
+  t.moveMins = t.moveMins || {};
+  const idx = t.doneIds.indexOf(id);
   if (idx >= 0) {
-    state.today.doneIds.splice(idx, 1);
+    t.doneIds.splice(idx, 1);
+    const given = t.moveMins[id] ?? (t.isRest ? 3 : 5);
+    t.mins = Math.max(0, t.mins - given);
+    delete t.moveMins[id];
   } else {
-    state.today.doneIds.push(id);
-    state.today.mins = Math.min(60, state.today.mins + (state.today.isRest ? 3 : 5));
+    t.doneIds.push(id);
+    const add = Math.max(0, Math.min(t.isRest ? 3 : 5, 90 - t.mins));
+    t.moveMins[id] = add;
+    t.mins += add;
     playTone(520, 0.1);
     buzz(30);
   }
@@ -662,13 +749,19 @@ function toggleExercise(id) {
 }
 
 function toggleRestDay() {
-  state.today.isRest = !state.today.isRest;
-  state.today.doneIds = [];
+  handleDayRollover();
+  const t = state.today;
+  if (t.claimedMin) { toast("Today's reward is already claimed."); return; }
+  Object.values(t.moveMins || {}).forEach(m => t.mins = Math.max(0, t.mins - m));
+  t.moveMins = {};
+  t.doneIds = [];
+  t.isRest = !t.isRest;
   saveState();
   renderAll();
 }
 
 function logManualMinutes() {
+  handleDayRollover();
   const val = parseInt(document.getElementById("manualMins").value, 10) || 0;
   if (val <= 0) return;
   state.today.mins = Math.min(90, state.today.mins + val);
@@ -680,53 +773,23 @@ function logManualMinutes() {
 }
 
 function completeQuest() {
-  const mins = state.today.mins;
-  const isRest = state.today.isRest;
-  if (!isRest && mins < 5) {
+  handleDayRollover();
+  if (state.today.mins < 5) {
     toast("Do at least 5 minutes first to keep your streak!");
     renderCat("angry");
     buzz(100);
     return;
   }
-
-  let rewarded = false;
-  if (!state.today.claimedMin) {
-    state.today.claimedMin = true;
-    state.streak += 1;
-    state.xp += 50;
-    state.crystals += 20;
-    state.lastCompletedDate = todayStr();
-    state.history[todayStr()] = { mins: Math.max(mins, isRest ? 5 : mins), status: (mins >= 20 || isRest) ? "full" : "min" };
-    if (window.AndroidBridge && AndroidBridge.markQuestDoneToday) {
-      AndroidBridge.markQuestDoneToday(todayStr());
-    }
-    rewarded = true;
-  }
-
-  if ((mins >= 20 || isRest) && !state.today.claimedFull) {
-    state.today.claimedFull = true;
-    state.xp += 50;
-    state.shortDaysInRow = 0;
-    state.history[todayStr()] = { mins: Math.max(mins, isRest ? 10 : mins), status: "full" };
-    rewarded = true;
-  }
-
-  // Level & Rank checks
-  state.level = Math.max(state.level, 1 + Math.floor(state.xp / 300));
-  const optThisWeek = countOptimalLast7Days();
-  if (optThisWeek >= 5 && state.rankIdx < RANKS.length - 1) {
-    state.rankIdx += 1;
-    toast("🎉 PROMOTED TO " + RANKS[state.rankIdx] + "-RANK!");
-  } else if (rewarded) {
-    toast(state.today.claimedFull ? "⚔️ Optimal Quest Complete! +20 💎" : "🔥 Streak Saved! Reach 20m for full XP.");
-  } else {
-    toast("Already claimed today's rewards!");
-  }
-
+  const rewarded = applyRewards();
+  if (checkPromotion()) toast("🎉 PROMOTED TO " + RANKS[state.rankIdx] + "-RANK!");
+  else if (rewarded) toast(state.today.claimedFull ? "⚔️ Full quest complete!" : "🔥 Streak saved! Reach 20m for full XP.");
+  else toast("Already claimed today's rewards!");
   playTone(720, 0.2);
   buzz(70);
   saveState();
+  refreshReminders();
   renderAll();
+  syncSquad();
 }
 
 function countOptimalLast7Days() {
@@ -785,7 +848,7 @@ function switchTab(tab) {
 }
 
 function renderAll() {
-if (state.squadCode) document.getElementById("squadInput").value = state.squadCode;
+  if (state.squadCode) document.getElementById("squadInput").value = state.squadCode;
   document.getElementById("hudStreak").textContent = state.streak;
   document.getElementById("hudCrystals").textContent = state.crystals;
   document.getElementById("hudRank").textContent = RANKS[state.rankIdx];
@@ -836,7 +899,7 @@ if (state.squadCode) document.getElementById("squadInput").value = state.squadCo
   document.getElementById("rankTitle").textContent = RANKS[state.rankIdx] + "-Rank Hunter";
   document.getElementById("statsRankBadge").textContent = RANKS[state.rankIdx];
   document.getElementById("statXP").textContent = state.xp;
-  document.getElementById("xpBar").style.width = ((state.xp % 300) / 300) * 100 + "%";
+  document.getElementById("xpBar").style.width = ((state.xp % 600) / 600) * 100 + "%";
   document.getElementById("statWeekOpt").textContent = countOptimalLast7Days();
 
   // Calendar (last 28 days)
@@ -845,7 +908,7 @@ if (state.squadCode) document.getElementById("squadInput").value = state.squadCo
     const d = new Date(); d.setDate(d.getDate() - i);
     const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     const rec = state.history[key];
-    const cls = rec ? rec.status : "";
+    const cls = rec ? (rec.status === "rest" ? "full" : rec.status) : "";
     calHtml += `<div class="cal-day ${cls} ${i === 0 ? "today" : ""}">${d.getDate()}</div>`;
   }
   document.getElementById("calendarGrid").innerHTML = calHtml;
@@ -887,7 +950,13 @@ function bootUI() {
   }
 }
 
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && state.onboarded) { handleDayRollover(); renderAll(); syncSquad(); }
+});
+
 bootUI();
+refreshReminders();
+syncSquad();
 </script>
 </body>
 </html>
