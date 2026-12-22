@@ -321,6 +321,11 @@
 
     <div class="card">
       <h3>⚙️ Reminder & Settings</h3>
+      <label>Routine</label>
+      <select id="setGoal" onchange="changeGoal(this.value)">
+        <option value="fitness">General Fitness (strength sets)</option>
+        <option value="weight">Weight Loss (circuit)</option>
+      </select>
       <label>Daily Reminder Time</label>
       <input type="time" id="setRemTime" value="08:00" />
       <div class="row mt8">
@@ -424,6 +429,25 @@ EXERCISES.push(
   { id: "full_push", name: "Full Push-ups", target: "Chest & Arms", cue: "Body straight, lower until elbows reach about 90 degrees.", avoid: [], baseReps: "5 reps" },
   { id: "tempo_squat", name: "Slow Squats", target: "Legs", cue: "3 seconds down, 1 second pause, stand up.", avoid: [], baseReps: "8 reps" }
 );
+
+EXERCISES.push(
+  { id: "march", name: "March in Place", target: "Cardio", cue: "Lift knees comfortably, swing your arms, stay tall.", avoid: ["knees"], swap: "punches" },
+  { id: "step_jack", name: "Step Jacks", target: "Cardio", cue: "Step one foot out as arms go up, then switch. No jumping.", avoid: ["knees", "shoulders"], swap: "toe_tap" },
+  { id: "punches", name: "Standing Punches", target: "Cardio", cue: "Soft knees, punch forward one arm at a time.", avoid: ["shoulders"], swap: "calf_raise" },
+  { id: "toe_tap", name: "Seated Toe Taps", target: "Cardio", cue: "Sit tall and tap your toes quickly, alternating feet.", avoid: [] },
+  { id: "calf_raise", name: "Calf Raises", target: "Legs", cue: "Rise onto your toes, lower slowly. Hold a wall if needed.", avoid: [] }
+);
+
+const ROUTINES = {
+  fitness: {
+    slots: ["wall_push", "squats", "plank", "rev_snow"], minutes: 5,
+    hint: "Strength: finish all 3 sets of a move, resting 60 sec between sets, then tick it."
+  },
+  weight: {
+    slots: ["march", "squats", "step_jack", "wall_push", "dead_bug"], minutes: 4,
+    hint: "Circuit: do the moves back to back for 4 rounds, then tick them. Short on time? Do 1 round and log 5 min."
+  }
+};
 
 const STRETCHES = [
   { id: "s_neck", name: "Neck Rolls & Shoulder Shrugs", target: "Mobility", cue: "Gentle circles, slow breathing.", baseReps: "60 sec" },
@@ -708,22 +732,43 @@ function finishOnboarding() {
 
 function getTodayWorkout() {
   if (state.today.isRest) return STRETCHES;
-  return ["wall_push", "squats", "plank", "rev_snow"].map(slot => {
+  const circuit = state.goal === "weight";
+  return (ROUTINES[state.goal] || ROUTINES.fitness).slots.map(slot => {
     let ex = EXERCISES.find(e => e.id === slot);
-    let since = 1;
-    if (ex.avoid.some(inj => state.injuries.includes(inj)) && ex.swap) {
+    let since = 1, swapped = false;
+    while (ex.swap && ex.avoid.some(inj => state.injuries.includes(inj))) {
       ex = EXERCISES.find(e => e.id === ex.swap);
-    } else {
-      const up = (UPGRADES[slot] || []).find(u => state.level >= u.level);
-      if (up) { ex = EXERCISES.find(e => e.id === up.id); since = up.level; }
+      swapped = true;
     }
-    // about 15% more per level, up to double, restarting at each harder version
-    const mult = Math.min(2, 1 + 0.15 * (state.level - since));
-    const reps = ex.baseReps.replace(/\d+/, n => Math.round(n * mult));
-    const pace = state.goal === "weight" ? "Fast pace" : "Controlled";
-    // keep the original slot id so ticks survive a level-up
-    return Object.assign({}, ex, { id: slot, displayReps: "Lv" + state.level + " • " + reps + " • " + pace });
+    const up = !swapped && (UPGRADES[slot] || []).find(u => state.level >= u.level);
+    if (up) { ex = EXERCISES.find(e => e.id === up.id); since = up.level; }
+    let plan;
+    if (circuit) {
+      const work = Math.min(45, 30 + 3 * (state.level - 1));
+      plan = work + "s on, " + (60 - work) + "s rest × 4 rounds";
+    } else {
+      const mult = Math.min(2, 1 + 0.15 * (state.level - since));
+      plan = "3 × " + ex.baseReps.replace(/\d+/, n => Math.round(n * mult)) + " • slow";
+    }
+    return Object.assign({}, ex, { id: slot, displayReps: "Lv" + state.level + " • " + plan });
   });
+}
+
+function changeGoal(goal) {
+  handleDayRollover();
+  const t = state.today;
+  if (t.claimedMin) {
+    toast("Today's reward is claimed. Switch routines tomorrow.");
+    renderAll();
+    return;
+  }
+  Object.values(t.moveMins || {}).forEach(m => t.mins = Math.max(0, t.mins - m));
+  t.moveMins = {};
+  t.doneIds = [];
+  state.goal = goal;
+  saveState();
+  renderAll();
+  toast(goal === "weight" ? "Weight loss circuit selected." : "Strength routine selected.");
 }
 
 function toggleExercise(id) {
@@ -738,7 +783,8 @@ function toggleExercise(id) {
     delete t.moveMins[id];
   } else {
     t.doneIds.push(id);
-    const add = Math.max(0, Math.min(t.isRest ? 3 : 5, 90 - t.mins));
+    const perMove = t.isRest ? 3 : (ROUTINES[state.goal] || ROUTINES.fitness).minutes;
+    const add = Math.max(0, Math.min(perMove, 90 - t.mins));
     t.moveMins[id] = add;
     t.mins += add;
     playTone(520, 0.1);
@@ -887,6 +933,9 @@ function renderAll() {
       <div class="check">${done ? "✓" : ""}</div>
     </div>`;
   }).join("");
+
+  document.getElementById("questHint").textContent = state.today.isRest ? "Gentle stretching. Tick each one as you finish it." : (ROUTINES[state.goal] || ROUTINES.fitness).hint;
+  document.getElementById("setGoal").value = state.goal;
 
   // Shop
   document.getElementById("shopCrystals").textContent = state.crystals;
