@@ -170,12 +170,33 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @JavascriptInterface
+        public void startCamera(String slot, String type, String name, int target) {
+            Intent intent = new Intent(context, CameraActivity.class);
+            intent.putExtra("slot", slot);
+            intent.putExtra("type", type);
+            intent.putExtra("name", name);
+            intent.putExtra("target", target);
+            MainActivity activity = (MainActivity) context;
+            activity.runOnUiThread(() -> activity.startActivityForResult(intent, 200));
+        }
+
+        @JavascriptInterface
         public void vibrate(int ms) {
             Vibrator v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
             if (v != null && v.hasVibrator()) {
                 v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
             }
         }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != 200 || resultCode != RESULT_OK || data == null) return;
+        String slot = data.getStringExtra("slot");
+        int count = data.getIntExtra("count", 0);
+        if (slot == null || !slot.matches("[a-z_]+")) return;
+        webView.evaluateJavascript("onCameraResult('" + slot + "'," + count + ")", null);
     }
 
     @Override

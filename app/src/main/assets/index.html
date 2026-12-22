@@ -746,6 +746,38 @@ function finishOnboarding() {
   bootUI();
 }
 
+const CAMERA_TYPES = {
+  squats: "squat", tempo_squat: "squat", wall_push: "pushup", knee_push: "pushup", full_push: "pushup",
+  glute_bridge: "bridge", plank: "plank"
+};
+
+function startCamera(slot) {
+  handleDayRollover();
+  const ex = getTodayWorkout().find(e => e.id === slot);
+  if (!ex || !CAMERA_TYPES[ex.key]) return;
+  const left = Math.max(1, ex.target3 - ((state.today.camReps || {})[slot] || 0));
+  AndroidBridge.startCamera(slot, CAMERA_TYPES[ex.key], ex.name, left);
+}
+
+// Called by the Android app when the camera screen closes
+function onCameraResult(slot, count) {
+  handleDayRollover();
+  const ex = getTodayWorkout().find(e => e.id === slot);
+  if (!ex || count <= 0 || state.today.doneIds.includes(slot)) return;
+  state.today.camReps = state.today.camReps || {};
+  const total = (state.today.camReps[slot] || 0) + count;
+  state.today.camReps[slot] = total;
+  if (total >= ex.target3) {
+    delete state.today.camReps[slot];
+    toggleExercise(slot);
+    toast("✅ " + ex.name + " complete!");
+  } else {
+    saveState();
+    renderAll();
+    toast(total + " of " + ex.target3 + " counted. Tap 📷 to continue.");
+  }
+}
+
 function getTodayWorkout() {
   if (state.today.isRest) return STRETCHES;
   const circuit = state.goal === "weight";
@@ -758,15 +790,16 @@ function getTodayWorkout() {
     }
     const up = !swapped && (UPGRADES[slot] || []).find(u => state.level >= u.level);
     if (up) { ex = EXERCISES.find(e => e.id === up.id); since = up.level; }
-    let plan;
+    let plan, target3 = 0;
     if (circuit) {
       const work = Math.min(45, 30 + 3 * (state.level - 1));
       plan = work + "s on, " + (60 - work) + "s rest × 4 rounds";
     } else {
       const mult = Math.min(2, 1 + 0.15 * (state.level - since));
       plan = "3 × " + ex.baseReps.replace(/\d+/, n => Math.round(n * mult)) + " • slow";
+      target3 = 3 * Math.round(parseInt(ex.baseReps, 10) * mult);
     }
-    return Object.assign({}, ex, { id: slot, displayReps: "Lv" + state.level + " • " + plan });
+    return Object.assign({}, ex, { id: slot, key: ex.id, target3, displayReps: "Lv" + state.level + " • " + plan });
   });
 }
 
@@ -781,6 +814,7 @@ function changeGoal(goal) {
   Object.values(t.moveMins || {}).forEach(m => t.mins = Math.max(0, t.mins - m));
   t.moveMins = {};
   t.doneIds = [];
+  t.camReps = {};
   state.goal = goal;
   saveState();
   renderAll();
@@ -817,6 +851,7 @@ function toggleRestDay() {
   Object.values(t.moveMins || {}).forEach(m => t.mins = Math.max(0, t.mins - m));
   t.moveMins = {};
   t.doneIds = [];
+  t.camReps = {};
   t.isRest = !t.isRest;
   saveState();
   renderAll();
@@ -946,7 +981,11 @@ function renderAll() {
         <strong>${ex.name}</strong>
         <span>${ex.displayReps || ex.baseReps} • ${ex.target}</span>
       </div>
-      <div class="check">${done ? "✓" : ""}</div>
+      <div class="row">
+        ${!done && ex.target3 && CAMERA_TYPES[ex.key] && window.AndroidBridge && AndroidBridge.startCamera
+          ? `<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();startCamera('${ex.id}')">📷</button>` : ""}
+        <div class="check">${done ? "✓" : ""}</div>
+      </div>
     </div>`;
   }).join("");
 
