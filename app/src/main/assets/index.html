@@ -1056,6 +1056,104 @@ function resetProgress() {
   location.reload();
 }
 
+// --- Exercise animations ---
+// Each frame is: head, neck, hip, elbow1, hand1, elbow2, hand2, knee1, foot1, knee2, foot2 (x y pairs)
+const WALL = "M160 10V125", CHAIR = "M58 92H96M62 92V125M92 92V125M62 92V55";
+const ANIMS = {
+  wall_push: { view: "side", prop: WALL, f: [
+    "98 32 100 48 82 82 126 52 158 48 126 56 158 54 70 103 58 125 74 103 64 125",
+    "126 37 124 52 97 83 122 76 158 48 126 79 158 54 77 104 58 125 81 104 64 125"] },
+  knee_push: { view: "side", f: [
+    "160 64 145 74 100 98 148 98 150 123 142 98 143 123 75 122 48 108 78 122 52 108",
+    "166 95 150 102 102 110 127 100 150 123 122 100 143 123 75 122 48 108 78 122 52 108"] },
+  full_push: { view: "side", f: [
+    "160 64 145 74 95 94 148 98 150 123 142 98 143 123 68 106 40 120 70 108 46 122",
+    "166 94 150 102 97 110 126 98 150 123 121 98 143 123 69 115 40 120 71 117 46 122"] },
+  squats: { view: "side", f: [
+    "100 22 100 38 100 76 104 56 108 74 96 56 94 74 102 100 102 125 96 100 94 125",
+    "112 48 106 62 80 94 128 66 150 66 124 70 146 72 112 94 102 125 106 96 94 125"] },
+  glute_bridge: { view: "side", f: [
+    "42 114 58 117 104 118 76 121 96 122 74 121 92 122 130 86 142 122 124 90 134 122",
+    "42 114 58 117 100 92 76 121 96 122 74 121 92 122 136 82 142 122 130 86 134 122"] },
+  plank: { view: "side, hold still", f: [
+    "160 82 146 92 100 104 148 121 172 122 142 121 166 122 72 112 42 122 74 113 48 123",
+    "160 80 146 90 100 101 148 121 172 122 142 121 166 122 72 110 42 122 74 111 48 123"] },
+  dead_bug: { view: "side", f: [
+    "46 112 62 116 112 118 62 92 62 68 68 92 68 68 112 82 142 82 118 84 148 84",
+    "46 112 62 116 112 118 42 104 20 108 68 92 68 68 112 82 142 82 142 110 172 112"] },
+  rev_snow: { view: "from above, lying face down", ground: false, f: [
+    "100 24 100 40 100 86 76 26 90 10 124 26 110 10 92 108 88 132 108 108 112 132",
+    "100 24 100 40 100 86 76 56 74 82 124 56 126 82 92 108 88 132 108 108 112 132"] },
+  scap_squeeze: { view: "side, seated", prop: CHAIR, f: [
+    "84 34 82 50 76 90 100 66 120 74 96 68 116 78 110 92 110 125 104 94 102 125",
+    "80 33 80 49 76 90 62 68 84 76 60 70 80 80 110 92 110 125 104 94 102 125"] },
+  standing_squeeze: { view: "front", f: [
+    "100 22 100 38 100 78 72 54 76 40 128 54 124 40 92 100 88 125 108 100 112 125",
+    "100 22 100 38 100 78 76 60 99 52 124 60 101 52 92 100 88 125 108 100 112 125"] },
+  march: { view: "side", f: [
+    "100 22 100 38 100 76 116 54 130 64 88 56 80 72 128 76 128 102 98 100 98 125",
+    "100 22 100 38 100 76 88 56 80 72 116 54 130 64 98 100 98 125 128 76 128 102"] },
+  step_jack: { view: "front", f: [
+    "100 24 100 40 100 80 86 58 82 76 114 58 118 76 94 102 92 125 106 102 108 125",
+    "96 26 96 42 96 80 70 28 80 8 122 28 112 8 92 102 92 125 124 100 144 125"] },
+  punches: { view: "side", f: [
+    "96 22 96 38 96 76 126 42 156 42 84 56 110 48 108 100 108 125 86 100 82 125",
+    "96 22 96 38 96 76 84 56 110 48 126 42 156 42 108 100 108 125 86 100 82 125"] },
+  toe_tap: { view: "side, seated", prop: CHAIR, f: [
+    "82 34 80 50 76 90 86 70 98 88 82 72 94 90 116 92 118 125 112 90 122 110",
+    "82 34 80 50 76 90 86 70 98 88 82 72 94 90 112 90 122 110 116 92 118 125"] },
+  calf_raise: { view: "side", f: [
+    "100 24 100 40 100 78 104 58 106 76 96 58 94 76 102 101 102 125 98 101 98 125",
+    "100 12 100 28 100 66 104 46 106 64 96 46 94 64 102 89 102 113 98 89 98 113"] },
+  s_neck: { view: "front", f: [
+    "84 30 100 46 100 84 84 62 80 82 116 62 120 82 92 104 90 125 108 104 110 125",
+    "116 26 100 40 100 84 80 52 76 74 120 52 124 74 92 104 90 125 108 104 110 125"] },
+  s_cat: { view: "side, on all fours", spine: true, f: [
+    "158 66 140 80 76 80 141 102 142 123 135 102 136 123 80 122 50 122 74 122 44 122 108 62",
+    "160 92 140 84 76 84 141 104 142 123 135 104 136 123 80 122 50 122 74 122 44 122 108 108"] },
+  s_ham: { view: "side, on the floor", f: [
+    "58 54 60 70 62 114 76 92 98 102 72 94 94 106 106 114 152 118 92 98 80 120",
+    "100 78 92 92 62 114 116 106 140 112 112 108 136 114 106 114 152 118 92 98 80 120"] },
+  s_child: { view: "side", f: [
+    "144 76 128 84 82 96 132 104 134 123 126 104 128 123 100 122 62 120 96 122 58 120",
+    "134 114 118 106 70 104 144 119 170 122 140 119 164 122 100 122 62 120 96 122 58 120"] }
+};
+ANIMS.tempo_squat = Object.assign({ dur: 5 }, ANIMS.squats);
+
+function animSvg(id) {
+  const a = ANIMS[id];
+  if (!a) return "";
+  const frames = a.f.map(s => s.split(" ").map(Number));
+  const path = (p, far) => {
+    const at = i => p[i * 2] + " " + p[i * 2 + 1];
+    // on all fours the back is a curve, so its bend point is a 12th pair
+    const spine = a.spine ? "Q" + at(11) + " " : "L";
+    return far
+      ? `M${at(1)}L${at(5)}L${at(6)}M${at(2)}L${at(9)}L${at(10)}`
+      : `M${at(1)}${spine}${at(2)}M${at(1)}L${at(3)}L${at(4)}M${at(2)}L${at(7)}L${at(8)}`;
+  };
+  const anim = (attr, x, y) => `<animate attributeName="${attr}" values="${x};${y};${y};${x};${x}" keyTimes="0;0.4;0.55;0.9;1" dur="${a.dur || 3}s" repeatCount="indefinite"/>`;
+  const [s, e] = frames;
+  // in side views the far arm and leg are darker, so you can tell the two apart
+  const farColor = a.view.startsWith("side") ? "#0b6f93" : "#00d4ff";
+  const body = (far, color) => `<path d="${path(s, far)}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${anim("d", path(s, far), path(e, far))}</path>`;
+  return `<svg viewBox="0 0 200 140" role="img" aria-label="Animation of the move" style="width:100%;max-width:260px;display:block;margin:8px auto 0;">
+    ${a.ground === false ? "" : `<path d="M10 128H190" stroke="#33476e" stroke-width="3"/>`}
+    ${a.prop ? `<path d="${a.prop}" stroke="#55699a" stroke-width="4" fill="none"/>` : ""}
+    ${body(true, farColor)}${body(false, "#00d4ff")}
+    <circle cx="${s[0]}" cy="${s[1]}" r="10" fill="#fff">${anim("cx", s[0], e[0])}${anim("cy", s[1], e[1])}</circle>
+  </svg><div style="text-align:center;font-size:0.72rem;opacity:0.6;">View: ${a.view}</div>`;
+}
+
+function showGuide(id) {
+  switchTab("guide");
+  const card = document.getElementById("g_" + id);
+  if (!card) return;
+  card.scrollIntoView({ block: "center" });
+  card.classList.add("glow");
+  setTimeout(() => card.classList.remove("glow"), 2500);
+}
+
 function switchTab(tab) {
   ["quest", "shop", "stats", "guide"].forEach(t => {
     document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
@@ -1103,6 +1201,7 @@ function renderAll() {
         <span>${ex.displayReps || ex.baseReps} • ${ex.target}</span>
       </div>
       <div class="row">
+        <button class="btn btn-secondary btn-sm" aria-label="How to do it" onclick="event.stopPropagation();showGuide('${ex.key || ex.id}')">ℹ️</button>
         ${!done && ex.target3 && CAMERA_TYPES[ex.key] && window.AndroidBridge && AndroidBridge.startCamera
           ? `<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();startCamera('${ex.id}')">📷</button>` : ""}
         <div class="check">${done ? "✓" : ""}</div>
@@ -1153,10 +1252,13 @@ function renderAll() {
   document.getElementById("weekChart").innerHTML = chartHtml;
 
   // Guide
-  document.getElementById("guideList").innerHTML = EXERCISES.map(ex => `
-    <div class="card">
+  // drawn once, so the animations don't restart on every tap
+  const guide = document.getElementById("guideList");
+  if (!guide.innerHTML) guide.innerHTML = EXERCISES.concat(STRETCHES).map(ex => `
+    <div class="card" id="g_${ex.id}">
       <strong>${ex.name}</strong> <span style="color:var(--cyan);font-size:0.78rem;">• ${ex.target}</span>
       <p class="mt8" style="font-size:0.84rem;">${ex.cue}</p>
+      ${animSvg(ex.id)}
     </div>`).join("");
 }
 
