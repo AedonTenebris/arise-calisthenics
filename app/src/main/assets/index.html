@@ -205,7 +205,7 @@
     <p>You have been selected as a Player. Complete your setup to generate your zero-equipment calisthenics quests.</p>
 
     <label>Player Name</label>
-    <input type="text" id="obName" placeholder="e.g., Dhyan" />
+    <input type="text" id="obName" maxlength="30" placeholder="e.g., Dhyan" />
 
     <label>Primary Goal</label>
     <div class="chips" id="obGoalChips">
@@ -336,6 +336,8 @@
       <div class="row mt8">
         <button class="btn btn-secondary btn-sm" onclick="saveReminder()">Update Alarms</button>
         <button class="btn btn-secondary btn-sm" onclick="toggleSound()">Sound: <span id="soundStatus">ON</span></button>
+        <button class="btn btn-secondary btn-sm" onclick="stopReminders()">Turn off</button>
+        <button class="btn btn-secondary btn-sm" onclick="testReminder()">Test reminder</button>
       </div>
       <button class="btn btn-danger mt12" onclick="resetProgress()">Reset All Progress</button>
     </div>
@@ -441,7 +443,7 @@ const UPGRADES = {
   squats: [{ level: 4, id: "tempo_squat" }]
 };
 EXERCISES.push(
-  { id: "knee_push", name: "Knee Push-ups", target: "Chest & Arms", cue: "Knees down, straight line from head to knees.", avoid: [], baseReps: "6 reps" },
+  { id: "knee_push", name: "Knee Push-ups", target: "Chest & Arms", cue: "Knees down, straight line from head to knees.", avoid: ["knees", "wrists", "shoulders"], baseReps: "6 reps" },
   { id: "full_push", name: "Full Push-ups", target: "Chest & Arms", cue: "Body straight, lower until elbows reach about 90 degrees.", avoid: [], baseReps: "5 reps" },
   { id: "tempo_squat", name: "Slow Squats", target: "Legs", cue: "3 seconds down, 1 second pause, stand up.", avoid: [], baseReps: "8 reps" }
 );
@@ -680,7 +682,7 @@ function countShortDay() {
 
 function handleDayRollover() {
   const t = todayStr();
-  if (t <= state.today.date) return;
+  if (!state.onboarded || t <= state.today.date) return;
   applyRewards();          // counts minutes you did but never claimed
   checkPromotion();
   // Settle every day from the last open one up to yesterday
@@ -788,7 +790,8 @@ function getTodayWorkout() {
       ex = EXERCISES.find(e => e.id === ex.swap);
       swapped = true;
     }
-    const up = !swapped && (UPGRADES[slot] || []).find(u => state.level >= u.level);
+    const up = !swapped && (UPGRADES[slot] || []).find(u => state.level >= u.level &&
+      !EXERCISES.find(e => e.id === u.id).avoid.some(inj => state.injuries.includes(inj)));
     if (up) { ex = EXERCISES.find(e => e.id === up.id); since = up.level; }
     let plan, target3 = 0;
     if (circuit) {
@@ -915,11 +918,24 @@ function saveReminder() {
   const tv = document.getElementById("setRemTime").value || "08:00";
   const [hh, mm] = tv.split(":").map(Number);
   state.remHour = hh; state.remMin = mm;
+  state.remEnabled = true;
   saveState();
   if (window.AndroidBridge && AndroidBridge.setReminders) {
     AndroidBridge.setReminders(hh, mm, state.streak);
   }
   toast("Reminders updated for " + tv);
+}
+
+function testReminder() {
+  if (window.AndroidBridge && AndroidBridge.testReminder) toast(AndroidBridge.testReminder());
+  else toast("Testing only works in the Android app.");
+}
+
+function stopReminders() {
+  state.remEnabled = false;
+  saveState();
+  if (window.AndroidBridge && AndroidBridge.disableReminders) AndroidBridge.disableReminders();
+  toast("Reminders turned off. Tap Update Alarms to turn them back on.");
 }
 
 function toggleSound() {
@@ -930,6 +946,7 @@ function toggleSound() {
 
 function resetProgress() {
   if (!confirm("Reset all streaks, XP, and settings?")) return;
+  if (window.AndroidBridge && AndroidBridge.disableReminders) AndroidBridge.disableReminders();
   localStorage.removeItem(STORAGE_KEY);
   state = defaultState();
   location.reload();

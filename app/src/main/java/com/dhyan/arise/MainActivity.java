@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -45,6 +46,8 @@ public class MainActivity extends AppCompatActivity {
         settings.setAllowFileAccess(true);
 
         webView.setWebViewClient(new WebViewClient());
+        // Without this, confirm() dialogs (Reset All Progress) never appear
+        webView.setWebChromeClient(new WebChromeClient());
         webView.addJavascriptInterface(new AriseBridge(this), "AndroidBridge");
         webView.loadUrl("file:///android_asset/index.html");
     }
@@ -75,7 +78,11 @@ public class MainActivity extends AppCompatActivity {
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
 
-        int[] offsets = {0, 4, 8, 11};
+        // Fit all four reminders between the chosen time and midnight
+        cancelTodayReminders(context);
+        int start = baseHour * 60 + baseMinute;
+        int span = Math.min(11 * 60, 23 * 60 + 59 - start);
+        int[] offsets = {0, span * 4 / 11, span * 8 / 11, span};
         String[] titles = {
                 "⚔️ [SYSTEM] Daily Quest Ready",
                 "😐 The Cat is Watching...",
@@ -90,10 +97,11 @@ public class MainActivity extends AppCompatActivity {
         };
 
         for (int i = 0; i < offsets.length; i++) {
-            int hour = (baseHour + offsets[i]) % 24;
+            int hour = (start + offsets[i]) / 60;
+            int minute = (start + offsets[i]) % 60;
             Calendar cal = Calendar.getInstance();
             cal.set(Calendar.HOUR_OF_DAY, hour);
-            cal.set(Calendar.MINUTE, baseMinute);
+            cal.set(Calendar.MINUTE, minute);
             cal.set(Calendar.SECOND, 0);
             if (cal.getTimeInMillis() <= System.currentTimeMillis()) {
                 cal.add(Calendar.DAY_OF_YEAR, 1);
@@ -104,7 +112,7 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra("body", bodies[i]);
             intent.putExtra("notifId", 1000 + i);
             intent.putExtra("hour", hour);
-            intent.putExtra("minute", baseMinute);
+            intent.putExtra("minute", minute);
 
             PendingIntent pi = PendingIntent.getBroadcast(
                     context,
@@ -113,12 +121,16 @@ public class MainActivity extends AppCompatActivity {
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
             );
 
-            am.setInexactRepeating(
-                    AlarmManager.RTC_WAKEUP,
-                    cal.getTimeInMillis(),
-                    AlarmManager.INTERVAL_DAY,
-                    pi
-            );
+            setAlarm(am, cal.getTimeInMillis(), pi);
+        }
+    }
+
+    // One exact alarm; ReminderReceiver schedules the next day's when it fires
+    private static void setAlarm(AlarmManager am, long when, PendingIntent pi) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
+        } else {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
         }
     }
 
@@ -160,6 +172,30 @@ public class MainActivity extends AppCompatActivity {
         public void markQuestDoneToday(String dateStr) {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             prefs.edit().putString("lastDoneDate", dateStr).apply();
+        }
+
+        @JavascriptInterface
+        public String testReminder() {
+            NotificationManager nm = context.getSystemService(NotificationManager.class);
+            AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (nm == null || am == null) return "Reminders are not available on this phone.";
+            NotificationChannel channel = nm.getNotificationChannel(CHANNEL_ID);
+            if (!nm.areNotificationsEnabled()
+                    || (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE)) {
+                Intent settings = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                settings.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.getPackageName());
+                context.startActivity(settings);
+                return "Notifications are blocked. Turn them on, then test again.";
+            }
+            Intent intent = new Intent(context, ReminderReceiver.class);
+            intent.putExtra("test", true);
+            intent.putExtra("title", "⚔️ [SYSTEM] Test reminder");
+            intent.putExtra("body", "Reminders work. The cat can reach you.");
+            intent.putExtra("notifId", 2000);
+            PendingIntent pi = PendingIntent.getBroadcast(context, 2000, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            setAlarm(am, System.currentTimeMillis() + 15000, pi);
+            return "Test set. Go to your home screen and wait 15 seconds.";
         }
 
         @JavascriptInterface

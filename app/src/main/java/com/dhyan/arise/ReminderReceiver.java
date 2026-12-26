@@ -20,7 +20,14 @@ public class ReminderReceiver extends BroadcastReceiver {
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
         String lastDone = prefs.getString("lastDoneDate", "");
 
-        if (today.equals(lastDone)) return;
+        if (!intent.getBooleanExtra("test", false)) {
+            // Schedule the next one first, so it happens even if today's quest is done
+            if (prefs.getBoolean("remEnabled", false)) {
+                MainActivity.scheduleEscalatingReminders(context, prefs.getInt("remHour", 8),
+                        prefs.getInt("remMinute", 0), prefs.getInt("streak", 0));
+            }
+            if (today.equals(lastDone)) return;
+        }
 
         String title = intent.getStringExtra("title");
         String body = intent.getStringExtra("body");
@@ -32,7 +39,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         );
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, MainActivity.CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle(title != null ? title : "ARISE Quest Pending")
                 .setContentText(body != null ? body : "Time to train. The cat is waiting.")
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
