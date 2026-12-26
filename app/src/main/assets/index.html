@@ -441,13 +441,13 @@ const ROASTS = [
 
 const EXERCISES = [
   { id: "wall_push", name: "Wall Push-ups", target: "Chest & Arms", cue: "Hands on wall, body straight, lower chest slowly.", avoid: ["wrists", "shoulders"], swap: "standing_squeeze", baseReps: "10 reps" },
-  { id: "standing_squeeze", name: "Chest Palm Squeeze", target: "Chest & Arms", cue: "Press palms together hard at chest height for 3 seconds.", avoid: [], baseReps: "10 squeezes" },
+  { id: "standing_squeeze", name: "Chest Palm Squeeze", target: "Chest & Arms", cue: "Elbows out. Press your palms together about a hand's width (10 cm) from your chest for 3 seconds, then relax.", avoid: [], baseReps: "10 squeezes" },
   { id: "squats", name: "Bodyweight Squats", target: "Legs", cue: "Feet shoulder-width, sit back like into a chair.", avoid: ["knees"], swap: "glute_bridge", baseReps: "10 reps" },
   { id: "glute_bridge", name: "Glute Bridges", target: "Glutes & Core", cue: "Lie on back, drive hips up and squeeze at top.", avoid: [], baseReps: "12 reps" },
   { id: "plank", name: "Forearm Plank", target: "Core", cue: "Keep body flat like a board. Don't sag hips.", avoid: ["shoulders", "back"], swap: "dead_bug", baseReps: "20 sec" },
-  { id: "dead_bug", name: "Dead Bugs", target: "Core", cue: "Lower opposite arm and leg slowly, back flat.", avoid: [], baseReps: "8 / side" },
-  { id: "rev_snow", name: "Reverse Snow Angels", target: "Upper Back", cue: "Face down, sweep arms out and back off the floor.", avoid: ["back"], swap: "scap_squeeze", baseReps: "10 reps" },
-  { id: "scap_squeeze", name: "Seated Shoulder Squeezes", target: "Upper Back", cue: "Pull shoulder blades together and hold 2 seconds.", avoid: [], baseReps: "12 reps" }
+  { id: "dead_bug", name: "Dead Bugs", target: "Core", cue: "Lie on your back. Lower one arm straight back past your head and the opposite leg forward, then swap. Keep your lower back on the floor.", avoid: [], baseReps: "8 / side" },
+  { id: "rev_snow", name: "Reverse Snow Angels", target: "Upper Back", cue: "Face down, forehead just off the floor. Sweep lifted arms from your hips to overhead and back.", avoid: ["back"], swap: "scap_squeeze", baseReps: "10 reps" },
+  { id: "scap_squeeze", name: "Seated Shoulder Squeezes", target: "Upper Back", cue: "Sit tall. Draw your elbows back so your shoulder blades move closer. Hold 2 seconds.", avoid: [], baseReps: "12 reps" }
 ];
 
 // Harder versions unlocked by level (highest first)
@@ -463,7 +463,7 @@ EXERCISES.push(
 
 EXERCISES.push(
   { id: "march", name: "March in Place", target: "Cardio", cue: "Lift knees comfortably, swing your arms, stay tall.", avoid: ["knees"], swap: "punches" },
-  { id: "step_jack", name: "Step Jacks", target: "Cardio", cue: "Step one foot out as arms go up, then switch. No jumping.", avoid: ["knees", "shoulders"], swap: "toe_tap" },
+  { id: "step_jack", name: "Step Jacks", target: "Cardio", cue: "Step one foot out as arms go up, step back, then do the other leg. No jumping.", avoid: ["knees", "shoulders"], swap: "toe_tap" },
   { id: "punches", name: "Standing Punches", target: "Cardio", cue: "Soft knees, punch forward one arm at a time.", avoid: ["shoulders"], swap: "calf_raise" },
   { id: "toe_tap", name: "Seated Toe Taps", target: "Cardio", cue: "Sit tall and tap your toes quickly, alternating feet.", avoid: [] },
   { id: "calf_raise", name: "Calf Raises", target: "Legs", cue: "Rise onto your toes, lower slowly. Hold a wall if needed.", avoid: [] }
@@ -481,8 +481,8 @@ const ROUTINES = {
 };
 
 const STRETCHES = [
-  { id: "s_neck", name: "Neck Rolls & Shoulder Shrugs", target: "Mobility", cue: "Gentle circles, slow breathing.", baseReps: "60 sec" },
-  { id: "s_cat", name: "Cat-Cow Stretch", target: "Spine", cue: "Arch and round your back smoothly.", baseReps: "60 sec" },
+  { id: "s_neck", name: "Neck Rolls & Shoulder Shrugs", target: "Mobility", cue: "Roll your head gently from side to side, chin passing your chest. Don't roll it backwards. Then shrug and drop your shoulders.", baseReps: "60 sec" },
+  { id: "s_cat", name: "Cat-Cow Stretch", target: "Spine", cue: "On hands and knees. Cow: belly drops, look slightly up. Cat: round your back, tuck your chin.", baseReps: "60 sec" },
   { id: "s_ham", name: "Seated Hamstring Reach", target: "Legs", cue: "Keep chest tall, hold lightly.", baseReps: "45 sec / side" },
   { id: "s_child", name: "Child's Pose", target: "Recovery", cue: "Sink hips back, arms forward, breathe deep.", baseReps: "60 sec" }
 ];
@@ -1078,39 +1078,12 @@ const ANIMS = {
   plank: { view: "side, hold still", f: [
     "160 82 146 92 100 104 148 121 172 122 142 121 166 122 72 112 42 122 74 113 48 123",
     "160 80 146 90 100 101 148 121 172 122 142 121 166 122 72 110 42 122 74 111 48 123"] },
-  dead_bug: { view: "side", f: [
-    "46 112 62 116 112 118 62 92 62 68 68 92 68 68 112 82 142 82 118 84 148 84",
-    "46 112 62 116 112 118 42 104 20 108 68 92 68 68 112 82 142 82 142 110 172 112"] },
-  rev_snow: { view: "from above, lying face down", ground: false, f: [
-    "100 24 100 40 100 86 76 26 90 10 124 26 110 10 92 108 88 132 108 108 112 132",
-    "100 24 100 40 100 86 76 56 74 82 124 56 126 82 92 108 88 132 108 108 112 132"] },
-  scap_squeeze: { view: "side, seated", prop: CHAIR, f: [
-    "84 34 82 50 76 90 100 66 120 74 96 68 116 78 110 92 110 125 104 94 102 125",
-    "80 33 80 49 76 90 62 68 84 76 60 70 80 80 110 92 110 125 104 94 102 125"] },
-  standing_squeeze: { view: "front", f: [
-    "100 22 100 38 100 78 72 54 76 40 128 54 124 40 92 100 88 125 108 100 112 125",
-    "100 22 100 38 100 78 76 60 99 52 124 60 101 52 92 100 88 125 108 100 112 125"] },
   march: { view: "side", f: [
     "100 22 100 38 100 76 116 54 130 64 88 56 80 72 128 76 128 102 98 100 98 125",
     "100 22 100 38 100 76 88 56 80 72 116 54 130 64 98 100 98 125 128 76 128 102"] },
-  step_jack: { view: "front", f: [
-    "100 24 100 40 100 80 86 58 82 76 114 58 118 76 94 102 92 125 106 102 108 125",
-    "96 26 96 42 96 80 70 28 80 8 122 28 112 8 92 102 92 125 124 100 144 125"] },
   punches: { view: "side", f: [
     "96 22 96 38 96 76 126 42 156 42 84 56 110 48 108 100 108 125 86 100 82 125",
     "96 22 96 38 96 76 84 56 110 48 126 42 156 42 108 100 108 125 86 100 82 125"] },
-  toe_tap: { view: "side, seated", prop: CHAIR, f: [
-    "82 34 80 50 76 90 86 70 98 88 82 72 94 90 116 92 118 125 112 90 122 110",
-    "82 34 80 50 76 90 86 70 98 88 82 72 94 90 112 90 122 110 116 92 118 125"] },
-  calf_raise: { view: "side", f: [
-    "100 24 100 40 100 78 104 58 106 76 96 58 94 76 102 101 102 125 98 101 98 125",
-    "100 12 100 28 100 66 104 46 106 64 96 46 94 64 102 89 102 113 98 89 98 113"] },
-  s_neck: { view: "front", f: [
-    "84 30 100 46 100 84 84 62 80 82 116 62 120 82 92 104 90 125 108 104 110 125",
-    "116 26 100 40 100 84 80 52 76 74 120 52 124 74 92 104 90 125 108 104 110 125"] },
-  s_cat: { view: "side, on all fours", spine: true, f: [
-    "158 66 140 80 76 80 141 102 142 123 135 102 136 123 80 122 50 122 74 122 44 122 108 62",
-    "160 92 140 84 76 84 141 104 142 123 135 104 136 123 80 122 50 122 74 122 44 122 108 108"] },
   s_ham: { view: "side, on the floor", f: [
     "58 54 60 70 62 114 76 92 98 102 72 94 94 106 106 114 152 118 92 98 80 120",
     "100 78 92 92 62 114 116 106 140 112 112 108 136 114 106 114 152 118 92 98 80 120"] },
@@ -1120,7 +1093,223 @@ const ANIMS = {
 };
 ANIMS.tempo_squat = Object.assign({ dur: 5 }, ANIMS.squats);
 
+// --- Detailed animations: each draw(t) returns one frame, t runs from 0 to 1 ---
+const CY = "#00d4ff", DIM = "#0b6f93", AMB = "#ffb020", PNK = "#ff7ac8", BODY = "#8aa0c8", FILL = "#16264a", INK = "#050811";
+const ln = (d, c = CY, w = 5, fill = "none") => `<path d="${d}" fill="${fill}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const dot = (x, y, r, c = "#fff") => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const txt = (x, y, s, c = "#cfe4ff", size = 10) => `<text x="${x}" y="${y}" fill="${c}" font-size="${size}" text-anchor="middle">${s}</text>`;
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = x => x * x * (3 - 2 * x);
+// out, hold, back
+const rep = t => t < 0.4 ? smooth(t / 0.4) : t < 0.6 ? 1 : 1 - smooth((t - 0.6) / 0.4);
+const rad = d => d * Math.PI / 180;
+const polar = (x, y, r, deg) => [x + r * Math.cos(rad(deg)), y + r * Math.sin(rad(deg))];
+function arrow(pts, c = AMB) {
+  const [x2, y2] = pts[pts.length - 1], [x1, y1] = pts[pts.length - 2];
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  const tip = s => (x2 - 7 * Math.cos(a + s)) + " " + (y2 - 7 * Math.sin(a + s));
+  return ln("M" + pts.map(p => p.join(" ")).join("L"), c, 2.5) + ln(`M${tip(0.55)}L${x2} ${y2}L${tip(-0.55)}`, c, 2.5);
+}
+// head with an eye and nose pointing towards "deg", so you can see which way it faces
+function face(x, y, deg, r = 10) {
+  const [nx, ny] = polar(x, y, r + 2, deg), [ex, ey] = polar(x, y, r * 0.5, deg - 30);
+  return dot(x, y, r) + dot(nx, ny, r * 0.28) + dot(ex, ey, r * 0.17, INK);
+}
+
+const CUSTOM = {
+  standing_squeeze: { view: "front and side", box: "0 0 240 160", dur: 4, draw(t) {
+    const k = rep(t);
+    const palm = (x, dir) => ln(`M${x} 78L${x} 52Q${x + dir * 4} 49 ${x + dir * 7} 55L${x + dir * 10} 70Q${x + dir * 8} 80 ${x} 78Z`, "#56688f", 1.5, "#e8f0ff")
+      + ln(`M${x + dir * 2.5} 52V63M${x + dir * 5} 54V64`, "#56688f", 1);
+    const push = 0.25 + 0.75 * k;
+    return ln("M55 135L60 110L65 95L70 110L75 135M65 45V95M50 50H80", BODY)
+      + ln("M50 50L32 76L58 72M80 50L98 76L72 72") + dot(65, 30, 10) + dot(61.5, 28, 1.5, INK) + dot(68.5, 28, 1.5, INK) + ln("M61 34Q65 37 69 34", INK, 1.4)
+      + palm(64, -1) + palm(66, 1)
+      + `<g opacity="${push}">${arrow([[42 + 4 * k, 62], [55, 62]])}${arrow([[88 - 4 * k, 62], [75, 62]])}</g>`
+      + txt(65, 14, k > 0.5 ? "PRESS" : "relax", k > 0.5 ? AMB : "#cfe4ff")
+      + ln("M168 45V95V135", BODY) + ln("M168 50L177 75L193 68") + face(170, 30, 0) + palm(193, 1)
+      + ln("M170 86V94M193 86V94M170 90H193", AMB, 2) + txt(190, 107, "10 cm", AMB)
+      + txt(120, 154, "Palms a hand's width from your chest");
+  } },
+
+  dead_bug: { view: "side (top) and from above (bottom)", box: "0 0 240 224", dur: 8, draw(t) {
+    const second = t >= 0.5, u = (t * 2) % 1, k = rep(u);
+    const kR = second ? 0 : k, kL = second ? k : 0;   // right arm and left leg move together
+    const armR = lerp(-90, -172, kR), armL = lerp(-90, -172, kL);
+    const leg = (x, y, k2, c) => {
+      const knee = polar(x, y, 34, lerp(-90, -9, k2)), foot = polar(knee[0], knee[1], 30, lerp(0, -9, k2));
+      return ln(`M${x} ${y}L${knee}L${foot}`, c);
+    };
+    const arm = (x, y, deg, c) => ln(`M${x} ${y}L${polar(x, y, 46, deg)}`, c);
+    // near side (right) is drawn over the head, far side (left) behind it
+    let s = txt(120, 14, second ? "Left arm + right leg" : "Right arm + left leg", second ? PNK : CY, 12)
+      + ln("M10 126H230", "#33476e", 3)
+      + arm(78, 113, armL, PNK) + leg(134, 114, kR, PNK)
+      + ln("M68 117L128 119", BODY, 8) + face(52, 112, -90)
+      + arm(72, 117, armR, CY) + leg(128, 119, kL, CY);
+    if (u < 0.6) {
+      const hip = second ? 134 : 128;
+      s += arrow([-100, -115, -130, -145, -158].map(d => polar(second ? 78 : 72, 115, 56, d)), "#ffe066")
+        + arrow([-75, -62, -50, -38, -26].map(d => polar(hip, 117, 70, d)), "#ffe066");
+    }
+    // view from above: every limb stays on its own side of the body
+    const flat = (x, y, deg, len, c) => ln(`M${x} ${y}H${x + len * Math.cos(rad(deg))}`, c) + dot(x + len * Math.cos(rad(deg)), y, 4, c);
+    const legTop = (y, k2, c) => {
+      const kx = 130 + 34 * Math.cos(rad(lerp(-90, -9, k2))), fx = kx + 30 * Math.cos(rad(lerp(0, -9, k2)));
+      return ln(`M130 ${y}H${fx}`, c) + dot(kx, y, 4, c);
+    };
+    return s + ln("M10 140H230", "#22355c", 1)
+      + ln("M80 164H130V188H80Z", BODY, 2, FILL) + dot(62, 176, 10)
+      + flat(80, 194, armR, 46, CY) + flat(80, 158, armL, 46, PNK)
+      + legTop(184, kL, CY) + legTop(168, kR, PNK)
+      + txt(215, 162, "Left", PNK) + txt(215, 198, "Right", CY)
+      + txt(120, 216, "Arms go straight back, they don't cross over");
+  } },
+
+  rev_snow: { view: "from above and from the side", box: "0 0 240 180", dur: 5, draw(t) {
+    const k = rep(t), th = lerp(10, 165, k);
+    const arm = (sx, side) => {
+      const x = sx + side * 48 * Math.sin(rad(th)), y = 60 + 48 * Math.cos(rad(th));
+      return ln(`M${sx} 60L${x} ${y}`) + dot(x, y, 4, CY);
+    };
+    const path = (sx, side) => {
+      let a = [40, 60, 80, 100, 120, 140].map(d => [sx + side * 57 * Math.sin(rad(d)), 60 + 57 * Math.cos(rad(d))]);
+      if (t >= 0.5) a = a.reverse();
+      return arrow(a);
+    };
+    const sideX = 205 - 28 * Math.cos(rad(th));
+    return ln("M67 110L64 158M83 110L86 158", DIM, 6) + ln("M60 60H90L84 112H66Z", BODY, 2, FILL)
+      // back of the head: hair and ears, because the face is towards the floor
+      + dot(64, 42, 3) + dot(86, 42, 3) + dot(75, 42, 11, "#56688f")
+      + arm(60, -1) + arm(90, 1) + path(60, -1) + path(90, 1)
+      + txt(75, 175, "From above (back of head)")
+      + txt(196, 24, "Sweep from your") + txt(196, 36, "hips to overhead,") + txt(196, 48, "then back")
+      + ln("M150 142H236", "#33476e", 3) + ln("M154 138L180 137L206 123", BODY, 6)
+      + face(219, 119, 75) + ln(`M205 123L${sideX} 106`)
+      + txt(194, 158, "Side: face down,", "#cfe4ff", 9) + txt(194, 170, "chest and arms up", "#cfe4ff", 9);
+  } },
+
+  scap_squeeze: { view: "from behind and from the side, seated", box: "0 0 240 180", dur: 4, draw(t) {
+    const k = rep(t), gap = lerp(13, 3, k), ex = lerp(190, 156, k);
+    const blade = side => ln(`M${65 + side * gap} 62L${65 + side * (gap + 18)} 60L${65 + side * (gap + 4)} 90Z`, CY, 2, "#12516b");
+    return ln("M35 54H95L82 118H48Z", BODY, 2, FILL) + dot(65, 32, 13, "#56688f") + ln("M65 45V118", BODY, 1)
+      + blade(-1) + blade(1)
+      + ln(`M35 56L${lerp(26, 34, k)} 92M95 56L${lerp(104, 96, k)} 92`, CY, 6)
+      + arrow([[30, 106], [56, 106]]) + arrow([[100, 106], [74, 106]])
+      + txt(65, 157, "Blades move closer")
+      + ln("M160 114H198M164 114V142M194 114V142", "#55699a", 4) + ln("M10 144H230", "#33476e", 3)
+      + ln("M174 50L172 108L206 110L206 140", BODY) + face(176, 36, 0)
+      + ln(`M174 58L${ex} 84L${ex + 26} 88`)
+      + arrow([[168, 72], [146, 72]]) + txt(180, 157, "Elbows go back")
+      + txt(120, 174, "Keep shoulders down, don't shrug");
+  } },
+
+  step_jack: { view: "front", box: "0 0 240 166", dur: 5, draw(t) {
+    const other = t >= 0.5, k = rep((t * 2) % 1), th = lerp(12, 160, k), dir = other ? 1 : -1;
+    const hip = side => 120 + side * 7;
+    const leg = side => {
+      const moving = side === dir, foot = 120 + side * (10 + (moving ? 36 * k : 0));
+      return ln(`M${hip(side)} 94L${(hip(side) + foot) / 2 + side * 2} 117L${foot} 140h${side * 9}`, moving ? AMB : CY);
+    };
+    const arm = side => ln(`M${120 + side * 14} 52L${120 + side * (14 + 38 * Math.sin(rad(th)))} ${52 + 38 * Math.cos(rad(th))}`);
+    return ln("M20 143H220", "#33476e", 3) + leg(-1) + leg(1)
+      + ln("M120 46V94M106 52H134M113 94H127", BODY) + arm(-1) + arm(1)
+      + dot(120, 33, 11) + dot(116, 31, 1.6, INK) + dot(124, 31, 1.6, INK) + ln("M115 37Q120 41 125 37", INK, 1.5)
+      + arrow([[120 + dir * 14, 151], [120 + dir * 52, 151]])
+      + txt(120, 163, other ? "Now the other leg" : "Step one leg out, then back", AMB);
+  } },
+
+  toe_tap: { view: "side, seated, with a close-up of the foot", box: "0 0 240 160", dur: 1.6, draw(t) {
+    const s = Math.sin(2 * Math.PI * t), near = -34 * Math.max(0, s), far = -34 * Math.max(0, -s);
+    const foot = (x, y, deg, c) => ln(`M${x - 4} ${y - 9}L${x} ${y}L${polar(x, y, 24, deg)}`, c, 7);
+    const big = `<g transform="translate(142 128) rotate(${near})">`
+      + ln("M0 0C-6 -5 -5 -20 6 -25L22 -23C34 -15 46 -13 56 -12L56 0Z", CY, 2.5, FILL)
+      + [[60, 6.5], [69, 4.5], [76, 3.8], [82, 3.2]].map(([x, r]) => ln(`M${x} ${-r}m${-r} 0a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`, CY, 1.8, FILL)).join("")
+      + "</g>";
+    const ankle = [142 + 10 * Math.cos(rad(near)) + 23 * Math.sin(rad(near)), 128 + 10 * Math.sin(rad(near)) - 23 * Math.cos(rad(near))];
+    return ln("M24 45V98H74M28 98V142M72 98V142", "#55699a", 4) + ln("M10 144H230", "#33476e", 3)
+      + ln("M46 92L82 90L84 132", DIM) + foot(84, 140, far, DIM)
+      + ln("M50 50L46 94L92 96L96 132", BODY) + ln("M50 58L62 80L84 91") + face(52, 36, 0)
+      + foot(98, 140, near, CY)
+      + ln(`M${ankle}L150 62`, BODY, 9) + big
+      + arrow([[228, 116], [224, 96], [216, 82]]) + arrow([[216, 82], [224, 96], [228, 116]])
+      + txt(147, 156, "Heel stays down") + txt(206, 68, "Toes tap", AMB)
+      + txt(100, 14, "Lift toes, tap, swap feet");
+  } },
+
+  calf_raise: { view: "side, with a close-up of the feet", box: "0 0 240 160", dur: 4, draw(t) {
+    const k = rep(t), a = 34 * k;
+    // turn a point around the ball of the foot, which never leaves the floor
+    const turn = (bx, by, dx, dy) => [bx + dx * Math.cos(rad(a)) - dy * Math.sin(rad(a)), by + dx * Math.sin(rad(a)) + dy * Math.cos(rad(a))];
+    const ankle = turn(70, 140, -15, -7), heel = turn(70, 140, -19, 0);
+    const up = (dx, dy) => [ankle[0] + dx, ankle[1] + dy];
+    const at = (x, y) => turn(196, 134, x, y).join(" ");
+    const bAnkle = turn(196, 134, -36, -22);
+    const bigFoot = `M${at(-42, -24)}C${at(-52, -14)} ${at(-56, 0)} ${at(-44, 1)}Q${at(-24, -5)} ${at(-4, 4)}Q${at(5, 1)} ${at(0, -9)}Q${at(-20, -13)} ${at(-29, -25)}Z`;
+    return ln("M10 144H230", "#33476e", 3)
+      + ln(`M${ankle}L${up(3, -32)}L${up(1, -62)}L${up(3, -94)}`, BODY) + ln(`M${up(3, -90)}L${up(7, -70)}L${up(8, -48)}`) + face(up(5, -108)[0], up(5, -108)[1], 0)
+      + ln(`M${heel}L70 140L82 141L${ankle}Z`, CY, 3, FILL)
+      + ln(`M${bAnkle}L${bAnkle[0] + 4} ${bAnkle[1] - 56}`, BODY, 13)
+      + ln(bigFoot, CY, 2.5, FILL) + [[201, 6], [210, 4.5], [217, 3.6], [223, 3]].map(([x, r]) => `<circle cx="${x}" cy="${140 - r}" r="${r}" fill="${FILL}" stroke="${CY}" stroke-width="1.8"/>`).join("")
+      + arrow([[138, 134], [138, 104]]) + txt(140, 96, "Heels up", AMB)
+      + txt(188, 157, "Toes stay on the floor") + txt(165, 14, k > 0.5 ? "Up: hold a moment" : "Lower slowly");
+  } },
+
+  s_neck: { view: "front, head and shoulders", box: "0 0 240 176", dur: 10, draw(t) {
+    const shrug = t >= 0.6;
+    const p = shrug ? 0 : -Math.cos(2 * Math.PI * (t / 0.6));           // -1 = one side, 1 = other
+    const up = shrug ? 18 * (1 - Math.cos(4 * Math.PI * (t - 0.6) / 0.4)) / 2 : 0;
+    const tilt = 32 * p, drop = shrug ? 0 : 13 * (1 - p * p);
+    const hx = 120 + 34 * Math.sin(rad(tilt)), hy = 90 - 34 * Math.cos(rad(tilt)) + drop;
+    let s = ln(`M58 176L62 ${128 - up}Q68 ${104 - up} 104 ${98 - up}L136 ${98 - up}Q172 ${104 - up} 178 ${128 - up}L182 176`, CY, 5, FILL)
+      + ln(`M120 104L120 90L${hx} ${hy + 14}`, BODY, 17)
+      + `<g transform="rotate(${tilt} ${hx} ${hy})">` + dot(hx, hy, 23)
+      + dot(hx - 8, hy - 4 + drop * 0.6, 2.6, INK) + dot(hx + 8, hy - 4 + drop * 0.6, 2.6, INK)
+      + ln(`M${hx - 7} ${hy + 9 + drop * 0.5}Q${hx} ${hy + 13 + drop * 0.5} ${hx + 7} ${hy + 9 + drop * 0.5}`, INK, 2) + "</g>";
+    if (shrug) {
+      const rising = ((t - 0.6) / 0.2) % 1 < 0.5;
+      [40, 200].forEach(x => s += rising ? arrow([[x, 132], [x, 100]]) : arrow([[x, 100], [x, 132]]));
+      return s + txt(120, 13, "2. Shrug: shoulders to ears, then drop", AMB);
+    }
+    let path = [-1, -0.6, -0.2, 0.2, 0.6, 1].map(q => [120 + 56 * Math.sin(rad(32 * q)), 28 + 12 * (1 - q * q)]);
+    if (t / 0.6 >= 0.5) path = path.reverse();
+    return s + arrow(path) + txt(120, 13, "1. Roll side to side, chin passing chest", AMB);
+  } },
+
+  s_cat: { view: "side, on all fours", box: "0 0 240 150", dur: 6, draw(t) {
+    const c = (1 - Math.cos(2 * Math.PI * t)) / 2;                     // 0 = cow, 1 = cat
+    const ctrl = lerp(116, 48, c), mid = 41 + ctrl / 2;
+    const hx = lerp(197, 194, c), hy = lerp(68, 93, c);
+    const x = 123;
+    return ln("M10 134H230", "#33476e", 3)
+      + ln("M76 84L74 128L46 129M160 84L164 129h10", DIM)
+      + ln(`M80 82Q123 ${ctrl} 166 82`, CY, 8)
+      + ln("M80 82L84 128L54 129M166 82L170 129h10")
+      + ln(`M166 82L${hx - 8} ${hy + lerp(5, -4, c)}`, BODY, 8) + face(hx, hy, lerp(-18, 105, c), 11)
+      + (t < 0.5 ? arrow([[x, mid - 8], [x, mid - 26]]) : arrow([[x, mid - 28], [x, mid - 10]]))
+      + txt(120, 14, c > 0.5 ? "Cat: round your back, tuck chin" : "Cow: belly down, look up", AMB, 11);
+  } }
+};
+
+// redraw only the animations that are on screen
+let lastDraw = 0;
+function drawAnims(now) {
+  if (now - lastDraw > 40 && !document.getElementById("tab-guide").classList.contains("hidden")) {
+    lastDraw = now;
+    document.querySelectorAll("svg[data-anim]").forEach(svg => {
+      const box = svg.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > window.innerHeight) return;
+      const a = CUSTOM[svg.dataset.anim];
+      svg.innerHTML = a.draw((now / 1000 / a.dur) % 1);
+    });
+  }
+  requestAnimationFrame(drawAnims);
+}
+if (typeof requestAnimationFrame === "function") requestAnimationFrame(drawAnims);
+
 function animSvg(id) {
+  const c = CUSTOM[id];
+  if (c) return `<svg data-anim="${id}" viewBox="${c.box}" role="img" aria-label="Animation of the move" style="width:100%;max-width:330px;display:block;margin:8px auto 0;">${c.draw(0.3)}</svg><div style="text-align:center;font-size:0.72rem;opacity:0.6;">View: ${c.view}</div>`;
   const a = ANIMS[id];
   if (!a) return "";
   const frames = a.f.map(s => s.split(" ").map(Number));
