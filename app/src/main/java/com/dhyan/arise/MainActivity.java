@@ -199,6 +199,38 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @JavascriptInterface
+        public String appVersion() {
+            try {
+                return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+            } catch (PackageManager.NameNotFoundException e) {
+                return "";
+            }
+        }
+
+        // Opens the download page in the phone's browser; only this project's releases
+        @JavascriptInterface
+        public void openReleasePage() {
+            Intent intent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                    "https://github.com/AedonTenebris/arise-calisthenics/releases/latest"));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                context.startActivity(intent);
+            } catch (android.content.ActivityNotFoundException e) {
+                // no browser installed
+            }
+        }
+
+        @JavascriptInterface
+        public void shareText(String text) {
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_TEXT, text);
+            Intent chooser = Intent.createChooser(send, "Save your ARISE backup code");
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(chooser);
+        }
+
+        @JavascriptInterface
         public void disableReminders() {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             prefs.edit().putBoolean("remEnabled", false).apply();

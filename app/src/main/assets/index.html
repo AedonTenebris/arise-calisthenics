@@ -244,6 +244,12 @@
 
   <!-- TAB: QUEST -->
   <section id="tab-quest">
+    <div class="card glow hidden" id="updateCard">
+      <div class="sys-title mono">[UPDATE AVAILABLE]</div>
+      <p id="updateText"></p>
+      <button class="btn btn-primary btn-sm mt8" onclick="AndroidBridge.openReleasePage()">Download</button>
+    </div>
+
     <div class="card hidden" id="foodWarning" style="border-color:var(--amber);">
       <div class="sys-title mono" style="color:var(--amber);">⚠️ WARNING</div>
       <p>Exercise alone may not change your weight. Food matters a lot. <a href="#" style="color:var(--cyan);" onclick="switchTab('guide');document.getElementById('foodCard').scrollIntoView();return false;">Read the food guide</a></p>
@@ -338,6 +344,13 @@
         <button class="btn btn-secondary btn-sm" onclick="toggleSound()">Sound: <span id="soundStatus">ON</span></button>
         <button class="btn btn-secondary btn-sm" onclick="stopReminders()">Turn off</button>
         <button class="btn btn-secondary btn-sm" onclick="testReminder()">Test reminder</button>
+      </div>
+      <label class="mt12">Backup and Restore</label>
+      <p style="font-size:0.8rem;">Save your code somewhere safe, such as a message to yourself. Paste it here to get your progress back.</p>
+      <textarea id="backupBox" rows="3" placeholder="Backup code" style="width:100%;box-sizing:border-box;"></textarea>
+      <div class="row mt8">
+        <button class="btn btn-secondary btn-sm" onclick="makeBackup()">Back up</button>
+        <button class="btn btn-secondary btn-sm" onclick="restoreBackup()">Restore</button>
       </div>
       <button class="btn btn-danger mt12" onclick="resetProgress()">Reset All Progress</button>
     </div>
@@ -521,6 +534,97 @@ function loadState() {
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// --- Backup and restore ---
+function makeBackup() {
+  handleDayRollover();
+  const code = "ARISE1:" + btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  document.getElementById("backupBox").value = code;
+  if (window.AndroidBridge && AndroidBridge.shareText) AndroidBridge.shareText(code);
+  else toast("Copy the code and keep it safe.");
+}
+
+// A code can come from anyone, so keep only fields and values the app expects
+function cleanBackup(data) {
+  const base = defaultState();
+  const num = v => (Number.isFinite(v) && v >= 0 ? v : 0);
+  const isDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const isId = v => typeof v === "string" && /^[a-z_]+$/.test(v);
+  const counts = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => isId(k)).map(([k, v]) => [k, num(v)]));
+  if (!data || data.onboarded !== true || !data.today || !isDate(data.today.date)) throw new Error("bad backup");
+  Object.keys(base).forEach(k => {
+    if (typeof base[k] === "number") base[k] = num(data[k]);
+    else if (typeof base[k] === "boolean") base[k] = data[k] === true;
+  });
+  base.name = String(data.name || "Player").replace(/[<>&"'`]/g, "").slice(0, 30);
+  base.goal = data.goal === "weight" ? "weight" : "fitness";
+  base.injuries = (Array.isArray(data.injuries) ? data.injuries : []).filter(isId);
+  base.squadCode = String(data.squadCode || "").replace(/[^A-Z0-9_-]/g, "").slice(0, 30);
+  if (/^p_[a-z0-9]{1,12}$/.test(data.playerId)) base.playerId = data.playerId;
+  base.level = Math.max(1, base.level);
+  if (data.startLevel) base.startLevel = num(data.startLevel);
+  base.rankIdx = Math.min(RANKS.length - 1, Math.floor(base.rankIdx));
+  base.remHour = Math.min(23, Math.floor(base.remHour));
+  base.remMin = Math.min(59, Math.floor(base.remMin));
+  ["lastOpenDate", "lastCompletedDate", "lastPromoted"].forEach(k => { if (isDate(data[k])) base[k] = data[k]; });
+  const t = data.today;
+  base.today = {
+    date: t.date, mins: Math.min(200, num(t.mins)), doneIds: (Array.isArray(t.doneIds) ? t.doneIds : []).filter(isId),
+    claimedMin: t.claimedMin === true, claimedFull: t.claimedFull === true, isRest: t.isRest === true,
+    moveMins: counts(t.moveMins), camReps: counts(t.camReps)
+  };
+  Object.entries(data.history || {}).forEach(([day, rec]) => {
+    if (isDate(day) && rec && ["full", "min", "rest", "freeze"].includes(rec.status))
+      base.history[day] = { mins: num(rec.mins), status: rec.status };
+  });
+  return base;
+}
+
+function restoreBackup() {
+  const text = document.getElementById("backupBox").value.replace(/\s/g, "");
+  let restored;
+  try {
+    if (!text.startsWith("ARISE1:")) throw new Error("not a backup");
+    restored = cleanBackup(JSON.parse(decodeURIComponent(escape(atob(text.slice(7))))));
+  } catch (e) {
+    toast("That backup code isn't valid. Copy the whole code.");
+    return;
+  }
+  if (!confirm("Replace the progress on this phone with the backup?")) return;
+  state = restored;
+  saveState();
+  // reload so every screen and the reminders start from the restored data
+  if (window.AndroidBridge) {
+    if (!state.remEnabled && AndroidBridge.disableReminders) AndroidBridge.disableReminders();
+    if (state.today.claimedMin && AndroidBridge.markQuestDoneToday) AndroidBridge.markQuestDoneToday(state.today.date);
+  }
+  location.reload();
+}
+
+// --- Update notice ---
+function isNewer(latest, current) {
+  const a = String(latest).replace(/^v/i, "").split(".").map(Number);
+  const b = String(current).replace(/^v/i, "").split(".").map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] || 0, y = b[i] || 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+async function checkForUpdate() {
+  if (!window.AndroidBridge || !AndroidBridge.appVersion) return;
+  try {
+    const res = await fetch("https://api.github.com/repos/AedonTenebris/arise-calisthenics/releases/latest");
+    if (!res.ok) return;
+    const rel = await res.json();
+    const hasApk = (rel.assets || []).some(f => f.name.endsWith(".apk"));
+    if (hasApk && isNewer(rel.tag_name, AndroidBridge.appVersion())) {
+      document.getElementById("updateText").textContent = "Version " + rel.tag_name + " is out. Install it over this one to keep your progress.";
+      document.getElementById("updateCard").classList.remove("hidden");
+    }
+  } catch (e) {}
 }
 
 function esc(v) {
@@ -1080,6 +1184,7 @@ document.addEventListener("visibilitychange", () => {
 bootUI();
 refreshReminders();
 syncSquad();
+checkForUpdate();
 </script>
 </body>
 </html>
